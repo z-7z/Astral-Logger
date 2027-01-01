@@ -65,6 +65,12 @@ function runLogger({ rootDir, execPath, payload, cwd }) {
       resolve({ ok: false, error: 'unknown input mode' });
       return;
     }
+    const st = (payload && payload.settings) || {};
+    if (typeof st.executor === 'string' && /^[A-Za-z0-9 _-]{1,30}$/.test(st.executor)) args.push('--executor', st.executor);
+    const timeout = Math.min(120, Math.max(5, Number(st.timeout) || 45));
+    args.push('--timeout', String(timeout));
+    if (st.explore) args.push('--explore');
+    if (st.exploreCallbacks) args.push('--explore-callbacks');
     args.push(outPath);
 
     const child = spawn(execPath, args, {
@@ -147,6 +153,37 @@ function startGuiServer({ rootDir, execPath = process.execPath, cwd = process.cw
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
       });
+      return;
+    }
+    const outDir = path.join(cwd, 'Outputs');
+    const safeName = (raw) => {
+      const name = path.basename(String(raw || ''));
+      return /^[A-Za-z0-9._-]+\.(lua|luau|txt)$/i.test(name) && !name.startsWith('.') ? name : null;
+    };
+    const json = (obj) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    if (url.pathname.startsWith('/api/output') && req.headers['x-astral-token'] !== token) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'bad token' }));
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/api/outputs') {
+      let files = [];
+      try {
+        files = fs.readdirSync(outDir)
+          .filter((n) => safeName(n))
+          .map((n) => { const st = fs.statSync(path.join(outDir, n)); return { name: n, size: st.size, modified: st.mtimeMs }; })
+          .sort((a, b) => b.modified - a.modified);
+      } catch { /* no Outputs yet */ }
+      json({ ok: true, files });
+      return;
+    }
+    if (url.pathname === '/api/output' && (req.method === 'GET' || req.method === 'DELETE')) {
+      const name = safeName(url.searchParams.get('name'));
+      if (!name) { json({ ok: false, error: 'bad name' }); return; }
+      const file = path.join(outDir, name);
+      if (req.method === 'DELETE') { fs.rmSync(file, { force: true }); json({ ok: true }); return; }
+      if (!fs.existsSync(file)) { json({ ok: false, error: 'not found' }); return; }
+      json({ ok: true, name, source: fs.readFileSync(file, 'utf8') });
       return;
     }
     res.writeHead(404, { 'Content-Type': 'text/plain' });

@@ -1,292 +1,292 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Astral Logger</title>
 <style>
-  :root{
-    --bg:#0d0d0d; --panel:#161616; --panel2:#1e1e1e; --line:#2e2e2e;
-    --text:#f4f4f4; --muted:#9a9a9a; --faint:#6f6f6f;
-    --btn:#f4f4f4; --btn-text:#0d0d0d; --radius:14px;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
-    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
-  body{min-height:100vh;display:flex;flex-direction:column}
-  header{border-bottom:1px solid var(--line);background:#101010}
-  .wrap{width:min(1020px,100% - 32px);margin:0 auto}
-  .head{display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:16px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:14px}
-  .mark{width:42px;height:42px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);
-    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:21px}
-  h1{font-size:21px;margin:0;letter-spacing:.14em}
-  .sub{color:var(--muted);font-size:13px;margin-top:3px}
-  .badge{border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);font-size:12.5px;background:var(--panel)}
-  main{flex:1;padding:26px 0 34px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
-  .card + .card{margin-top:18px}
-  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-  .tab{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
-    padding:9px 18px;border-radius:999px;font-size:14px;cursor:pointer}
-  .tab.active{background:var(--btn);color:var(--btn-text);border-color:var(--btn);font-weight:700}
-  label{display:block;font-size:13px;color:var(--muted);margin:0 0 8px}
-  textarea,input[type=text]{width:100%;background:#0a0a0a;border:1px solid var(--line);border-radius:10px;
-    color:var(--text);padding:13px 14px;font-size:14px;outline:none}
-  textarea{font-family:Consolas,"Cascadia Mono",Menlo,monospace;min-height:190px;resize:vertical;line-height:1.55}
-  textarea:focus,input[type=text]:focus{border-color:#8a8a8a}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
-  button.primary{appearance:none;border:0;background:var(--btn);color:var(--btn-text);font-weight:800;
-    padding:12px 30px;border-radius:10px;font-size:15px;cursor:pointer}
-  button.primary:disabled{background:#4a4a4a;color:#cfcfcf;cursor:wait}
-  button.ghost{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
-    padding:11px 18px;border-radius:10px;font-size:14px;cursor:pointer}
-  button.ghost:disabled{color:var(--faint);cursor:default}
-  .status{color:var(--muted);font-size:13.5px}
-  .status.err{color:#ffffff;font-weight:700}
-  .out-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-  .out-title{font-size:15px;font-weight:700;letter-spacing:.06em}
-  .out-meta{color:var(--muted);font-size:12.5px}
-  pre.output{margin:0;background:#0a0a0a;border:1px solid var(--line);border-radius:10px;padding:16px;
-    font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:13.5px;line-height:1.6;
-    max-height:520px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:#e8e8e8}
-  pre.output.empty{color:var(--faint)}
-  details{margin-top:14px}
-  summary{color:var(--muted);font-size:13px;cursor:pointer}
-  pre.log{margin:10px 0 0;background:#0a0a0a;border:1px solid var(--line);border-radius:10px;padding:13px;
-    font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.55;color:var(--muted);
-    max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-  .hint{color:var(--faint);font-size:12.5px;margin-top:10px;line-height:1.6}
-  footer{border-top:1px solid var(--line);padding:16px 0;color:var(--faint);font-size:12.5px}
-  .foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-  .hidden{display:none}
-  @media (max-width:560px){
-    h1{font-size:18px}.card{padding:16px}textarea{min-height:150px}
-    button.primary{flex:1}
-  }
-</style>
-</head>
-<body>
-<header>
-  <div class="wrap head">
-    <div class="brand">
-      <div class="mark">A</div>
-      <div>
-        <h1>ASTRAL LOGGER</h1>
-        <div class="sub">#1 Free Logger LuaU — simulated environment, reconstructed source</div>
-      </div>
-    </div>
-    <div class="badge" id="versionBadge">GUI</div>
+:root{--bg:#070707;--card:#111113;--card2:#17171b;--line:#26262c;--text:#f7f5ff;--muted:#a7a3b8;--faint:#6f6b80;--violet:#a855f7;--violet2:#d946ef;--glow:rgba(168,85,247,.45);--radius:26px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(600px 340px at 50% -60px,rgba(147,51,234,.28),transparent 65%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{min-height:100vh;padding-bottom:96px}
+.wrap{width:min(880px,100% - 28px);margin:0 auto}
+.hero{text-align:center;padding:34px 0 8px;position:relative}
+.flame{width:92px;height:92px;margin:0 auto;filter:drop-shadow(0 0 26px var(--glow))}
+.spark{position:absolute;border-radius:50%;background:var(--violet);opacity:.55;filter:blur(1px)}
+h1{font-size:34px;margin:10px 0 4px;letter-spacing:.02em;background:linear-gradient(180deg,#e9d5ff,#c026d3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--muted);font-size:14.5px;line-height:1.55;max-width:460px;margin:0 auto}
+.ver{display:inline-block;margin-top:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:5px 13px;font-size:12.5px}
+.pane{display:none;padding:18px 0 8px}.pane.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.card+.card{margin-top:16px}
+.card h2{margin:0 0 6px;font-size:19px}.card p{color:var(--muted);line-height:1.6;font-size:14px}
+.seg{display:flex;background:#0b0b0d;border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin-bottom:16px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:10px;border-radius:999px;font-size:14.5px;cursor:pointer}
+.seg button.active{background:linear-gradient(180deg,#c084fc,#9333ea);color:#fff;font-weight:700;box-shadow:0 0 18px var(--glow)}
+label{display:block;color:var(--muted);font-size:13px;margin:0 0 8px}
+textarea,input,select{width:100%;background:#0a0a0c;border:1px solid var(--line);border-radius:18px;color:var(--text);padding:14px 16px;font-size:14.5px;outline:none}
+textarea{font-family:Consolas,Menlo,monospace;min-height:170px;resize:vertical;line-height:1.55}
+textarea:focus,input:focus,select:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(168,85,247,.18)}
+.primary{width:100%;border:0;margin-top:16px;padding:16px;border-radius:999px;background:linear-gradient(180deg,#fff,#d8d3e6);color:#111;font-size:16.5px;font-weight:800;cursor:pointer;box-shadow:0 10px 30px rgba(255,255,255,.12)}
+.primary:disabled{opacity:.45;cursor:wait}
+.ghost{border:1px solid var(--line);background:#1b1b20;color:var(--text);padding:10px 16px;border-radius:999px;font-size:13.5px;cursor:pointer}
+.ghost:disabled{opacity:.4}
+.status{text-align:center;color:var(--muted);font-size:13.5px;margin-top:12px;min-height:18px}
+.status.err{color:#f0abfc;font-weight:700}
+.out-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.filechip{display:flex;align-items:center;gap:10px;min-width:0}
+.dot{width:38px;height:38px;border-radius:13px;background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.4);display:flex;align-items:center;justify-content:center;color:#d8b4fe;font-weight:800;flex:none}
+.out-name{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.out-meta{color:var(--faint);font-size:12.5px;margin-top:2px}
+.actions{display:flex;gap:8px}
+.codebox{margin-top:16px;background:#08080a;border:1px solid var(--line);border-radius:20px;overflow:auto;max-height:480px}
+.codebox table{border-collapse:collapse;width:100%;font-family:Consolas,Menlo,monospace;font-size:13px;line-height:1.6}
+.codebox td{padding:0 12px;vertical-align:top;white-space:pre}
+.codebox td.ln{color:#4c475e;text-align:right;user-select:none;border-right:1px solid #1c1c21;width:1%}
+.codebox tr:first-child td{padding-top:14px}.codebox tr:last-child td{padding-bottom:14px}
+.empty{color:var(--faint);text-align:center;padding:34px 16px;font-size:14px;line-height:1.6}
+details{margin-top:14px}summary{color:var(--muted);font-size:13px;cursor:pointer}
+pre.log{background:#08080a;border:1px solid var(--line);border-radius:16px;padding:13px;color:var(--muted);font-size:12px;overflow:auto;max-height:220px;white-space:pre-wrap}
+.file-row{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid #1e1e24;cursor:pointer}
+.file-row:last-child{border-bottom:0}
+.file-row:hover .out-name{color:#d8b4fe}
+.file-row .grow{flex:1;min-width:0}
+.iconbtn{border:1px solid var(--line);background:#1b1b20;color:var(--muted);width:36px;height:36px;border-radius:12px;cursor:pointer;font-size:15px;flex:none}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid #1e1e24}
+.set-row:last-child{border-bottom:0}
+.set-row b{font-size:15px}.set-row small{display:block;color:var(--faint);margin-top:3px;line-height:1.45}
+.set-row select,.set-row input{width:150px;flex:none;border-radius:14px;padding:10px 12px}
+.switch{position:relative;width:54px;height:31px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#26262e;border-radius:999px;transition:.2s;cursor:pointer}
+.slider:before{content:"";position:absolute;width:25px;height:25px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.switch input:checked+.slider{background:linear-gradient(90deg,#9333ea,#d946ef);box-shadow:0 0 16px var(--glow)}
+.switch input:checked+.slider:before{transform:translateX(23px)}
+.linkrow{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid #1e1e24;color:var(--text);text-decoration:none}
+.linkrow:last-child{border-bottom:0}.linkrow span{color:var(--faint)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(680px,calc(100% - 20px));background:rgba(18,18,22,.92);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:28px;display:flex;padding:7px;gap:3px;box-shadow:0 18px 44px rgba(0,0,0,.6);z-index:9}
+nav button{flex:1;border:0;background:transparent;color:var(--faint);border-radius:21px;padding:8px 2px 7px;font-size:11.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{background:rgba(168,85,247,.17);color:#e9d5ff}
+.hidden{display:none!important}
+@media(max-width:560px){h1{font-size:29px}.card{padding:17px}.flame{width:78px;height:78px}}
+</style></head><body>
+<div class="wrap">
+ <div class="hero">
+  <span class="spark" style="width:7px;height:7px;left:24%;top:44px"></span>
+  <span class="spark" style="width:5px;height:5px;left:70%;top:30px"></span>
+  <span class="spark" style="width:9px;height:9px;left:78%;top:96px;opacity:.35"></span>
+  <span class="spark" style="width:5px;height:5px;left:17%;top:112px;opacity:.4"></span>
+  <svg class="flame" viewBox="0 0 100 100"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".55" stop-color="#a855f7"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs>
+  <path fill="url(#fg)" d="M52 4c3 14-4 20-10 27C34 40 30 47 30 57a22 22 0 0 0 44 0c0-8-4-14-8-20-1 6-4 9-8 11 2-14 0-30-6-44zM50 88a15 15 0 0 1-15-15c0-7 5-12 9-17 3 4 5 6 5 10 2-2 3-5 3-8 5 4 8 9 8 15a15 15 0 0 1-10 15z" opacity=".95"/>
+  <path fill="#e9d5ff" opacity=".85" d="M50 86a12 12 0 0 1-12-12c0-6 4-10 8-14 2 3 4 5 4 8 2-2 3-4 3-6 4 3 7 7 7 12a12 12 0 0 1-10 12z"/></svg>
+  <h1>Astral Logger</h1>
+  <div class="tag">Runs your script in a simulated Roblox environment and rebuilds the source from what it actually does.</div>
+  <div class="ver" id="verBadge">v1.6.0</div>
+ </div>
+
+ <section class="pane active" id="pane-logger">
+  <div class="card">
+   <div class="seg">
+    <button class="active" data-mode="code">Code</button>
+    <button data-mode="link">Link</button>
+    <button data-mode="file">File</button>
+   </div>
+   <div id="in-code"><label>Luau script</label><textarea id="codeInput" spellcheck="false" placeholder='print("Hello")'></textarea></div>
+   <div id="in-link" class="hidden"><label>HTTPS link (Pastefy, raw file, loader)</label><input id="linkInput" spellcheck="false" placeholder="https://pastefy.app/xxxx"></div>
+   <div id="in-file" class="hidden"><label>Script file (.lua / .luau / .txt)</label>
+    <button class="ghost" id="pickFile" style="width:100%;padding:15px;border-radius:18px">Choose file</button>
+    <div class="status" id="fileName">No file chosen</div>
+    <input type="file" id="fileInput" accept=".lua,.luau,.txt" class="hidden"></div>
+   <button class="primary" id="runBtn">Log script</button>
+   <div class="status" id="status">Ready.</div>
   </div>
-</header>
-
-<main>
-  <div class="wrap">
-    <section class="card">
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-mode="code" type="button">Code</button>
-        <button class="tab" data-mode="link" type="button">Link</button>
-        <button class="tab" data-mode="file" type="button">File</button>
-      </div>
-
-      <div id="pane-code">
-        <label for="codeInput">Luau script</label>
-        <textarea id="codeInput" spellcheck="false" placeholder="print(&quot;Hello&quot;)"></textarea>
-      </div>
-
-      <div id="pane-link" class="hidden">
-        <label for="linkInput">HTTPS link to a script (Pastefy, raw file, loader URL)</label>
-        <input type="text" id="linkInput" spellcheck="false" placeholder="https://pastefy.app/xxxx">
-      </div>
-
-      <div id="pane-file" class="hidden">
-        <label>Script file (.lua / .luau / .txt)</label>
-        <div class="row" style="margin-top:0">
-          <button class="ghost" id="pickFile" type="button">Choose file</button>
-          <span class="status" id="fileName">No file chosen</span>
-        </div>
-        <input type="file" id="fileInput" accept=".lua,.luau,.txt" class="hidden">
-      </div>
-
-      <div class="row">
-        <button class="primary" id="runBtn" type="button">Log script</button>
-        <span class="status" id="status">Ready.</span>
-      </div>
-      <div class="hint">The script runs inside an isolated simulated Roblox/executor environment.
-        Only behaviour that is actually observed is reconstructed. The result is saved under
-        <b>Outputs/</b> next to the app.</div>
-    </section>
-
-    <section class="card">
-      <div class="out-head">
-        <div>
-          <div class="out-title">RECONSTRUCTED SOURCE</div>
-          <div class="out-meta" id="outMeta">Nothing logged yet.</div>
-        </div>
-        <div class="row" style="margin-top:0">
-          <button class="ghost" id="copyBtn" type="button" disabled>Copy</button>
-          <button class="ghost" id="saveBtn" type="button" disabled>Save .lua</button>
-        </div>
-      </div>
-      <pre class="output empty" id="output">-- output will appear here</pre>
-      <details id="logBox" class="hidden">
-        <summary>Run log</summary>
-        <pre class="log" id="runLog"></pre>
-      </details>
-    </section>
+  <div class="card" id="outCard">
+   <div class="out-head">
+    <div class="filechip"><div class="dot">&lt;/&gt;</div>
+     <div style="min-width:0"><div class="out-name" id="outName">Output</div><div class="out-meta" id="outMeta">Nothing logged yet — result saves to Outputs/</div></div></div>
+    <div class="actions"><button class="ghost" id="copyBtn" disabled>Copy</button><button class="ghost" id="saveBtn" disabled>Save</button></div>
+   </div>
+   <div class="codebox" id="codeBox"><div class="empty">Your reconstructed source will appear here,<br>clean and ready to copy.</div></div>
+   <details id="logBox" class="hidden"><summary>Run log</summary><pre class="log" id="runLog"></pre></details>
   </div>
-</main>
+ </section>
 
-<footer>
-  <div class="wrap foot">
-    <span>Astral Logger — discord.gg/astrl</span>
-    <span>Simulated environment: only observed behaviour is included.</span>
+ <section class="pane" id="pane-files">
+  <div class="card"><h2>Outputs</h2><p>Every logged script, saved in <b>Outputs/</b>. Tap one to open it.</p>
+   <div id="filesList"><div class="empty">No outputs yet.<br>Log a script and it will show up here.</div></div>
+   <button class="ghost" id="refreshFiles" style="width:100%;margin-top:14px;padding:13px">Refresh</button>
   </div>
-</footer>
+ </section>
+
+ <section class="pane" id="pane-updates">
+  <div class="card"><h2>Updates</h2><p id="updateText">You are on <b>v1.6.0</b> — new purple interface, tabs, and a proper Outputs browser.</p>
+   <button class="primary" id="checkUpdate">Check for updates</button>
+   <div class="status" id="updateStatus"></div></div>
+  <div class="card"><h2>What's new</h2>
+   <p>• Interface rebuilt like a real app: Logger, Files, Updates, Settings, About Us.<br>
+   • Outputs are now browsable — open, copy, save or delete past results.<br>
+   • Settings for executor identity, timeout and event exploration.<br>
+   • HTTPS link fetch fixed on Android (bundled CA roots).</p></div>
+ </section>
+
+ <section class="pane" id="pane-settings">
+  <div class="card"><h2>Settings</h2><p>Saved on this device and used for every run.</p>
+   <div class="set-row"><div><b>Executor identity</b><small>What the simulated environment reports itself as.</small></div>
+    <select id="setExecutor"><option value="">Default</option><option>Delta</option><option>Fluxus</option><option>Codex</option><option>Arceus X</option><option>Hydrogen</option></select></div>
+   <div class="set-row"><div><b>Timeout (seconds)</b><small>Wall-clock limit per run, 5–120.</small></div>
+    <input id="setTimeout" type="number" min="5" max="120" value="45"></div>
+   <div class="set-row"><div><b>Explore events</b><small>Fire registered events in isolated rounds to reveal more behaviour.</small></div>
+    <label class="switch"><input type="checkbox" id="setExplore"><span class="slider"></span></label></div>
+   <div class="set-row"><div><b>Explore callbacks</b><small>Also invoke registered callbacks in isolation.</small></div>
+    <label class="switch"><input type="checkbox" id="setExploreCb"><span class="slider"></span></label></div>
+  </div>
+ </section>
+
+ <section class="pane" id="pane-about">
+  <div class="card"><h2>About Us</h2>
+   <p><b>Astral Logger</b> is the #1 free LuaU environment logger. It simulates a Roblox/executor environment, records what a script actually does, and reconstructs readable source from the observed behaviour — nothing invented, only what was seen.</p>
+   <p>Available as a Windows app, an Android app, and a CLI for Termux and Linux.</p></div>
+  <div class="card">
+   <a class="linkrow" href="https://discord.gg/astrl" target="_blank" rel="noopener"><b>Discord — discord.gg/astrl</b><span>›</span></a>
+   <a class="linkrow" href="https://github.com/z-7z/Astral-Logger" target="_blank" rel="noopener"><b>GitHub — z-7z/Astral-Logger</b><span>›</span></a>
+   <div class="linkrow"><b>Version</b><span>v1.6.0</span></div>
+  </div>
+ </section>
+</div>
+
+<nav>
+ <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
+ <button data-tab="files"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files</button>
+ <button data-tab="logger" class="active"><svg viewBox="0 0 24 24"><path d="M12 3c1 4-2 5.5-3.5 7.5C7 12.4 6.5 14 6.5 15.5a5.5 5.5 0 0 0 11 0c0-2-1-3.5-2-5-.3 1.5-1 2.2-2 2.7.5-3.5 0-7.4-1.5-10.2z"/></svg>Logger</button>
+ <button data-tab="updates"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg>Updates</button>
+ <button data-tab="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.5v.1"/></svg>About Us</button>
+</nav>
 
 <script>
 'use strict';
-var mode = 'code';
-var fileData = null; // {name, content}
-var lastResult = null; // {source, name}
-var callbacks = {};
-var callbackSeq = 0;
+var mode='code',fileData=null,lastResult=null,callbacks={},callbackSeq=0;
+function $(id){return document.getElementById(id)}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function kb(n){return Math.max(0.1,Math.round(n/102.4)/10)+' KB'}
+function setStatus(t,e){var el=$('status');el.textContent=t;el.className='status'+(e?' err':'')}
 
-function $(id){ return document.getElementById(id); }
-function setStatus(text, isError){
-  var el = $('status');
-  el.textContent = text;
-  el.className = 'status' + (isError ? ' err' : '');
-}
+document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('active',x===b)});
+ document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('active',p.id==='pane-'+b.dataset.tab)});
+ if(b.dataset.tab==='files')loadFiles();
+ window.scrollTo({top:0,behavior:'smooth'});
+})});
+document.querySelectorAll('.seg button').forEach(function(b){b.addEventListener('click',function(){
+ mode=b.dataset.mode;
+ document.querySelectorAll('.seg button').forEach(function(x){x.classList.toggle('active',x===b)});
+ ['code','link','file'].forEach(function(m){$('in-'+m).classList.toggle('hidden',m!==mode)});
+})});
 
-document.querySelectorAll('.tab').forEach(function(tab){
-  tab.addEventListener('click', function(){
-    mode = tab.getAttribute('data-mode');
-    document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t === tab); });
-    ['code','link','file'].forEach(function(m){
-      $('pane-' + m).classList.toggle('hidden', m !== mode);
-    });
-  });
-});
+/* settings */
+var settings={executor:'',timeout:45,explore:false,exploreCallbacks:false};
+try{Object.assign(settings,JSON.parse(localStorage.getItem('astral-settings')||'{}'))}catch(e){}
+function saveSettings(){try{localStorage.setItem('astral-settings',JSON.stringify(settings))}catch(e){}}
+$('setExecutor').value=settings.executor||'';$('setTimeout').value=settings.timeout||45;
+$('setExplore').checked=!!settings.explore;$('setExploreCb').checked=!!settings.exploreCallbacks;
+$('setExecutor').addEventListener('change',function(){settings.executor=this.value;saveSettings()});
+$('setTimeout').addEventListener('change',function(){settings.timeout=Math.min(120,Math.max(5,+this.value||45));this.value=settings.timeout;saveSettings()});
+$('setExplore').addEventListener('change',function(){settings.explore=this.checked;saveSettings()});
+$('setExploreCb').addEventListener('change',function(){settings.exploreCallbacks=this.checked;saveSettings()});
 
-$('pickFile').addEventListener('click', function(){
-  if (window.AstralAndroid && window.AstralAndroid.pickFile) window.AstralAndroid.pickFile();
-  else $('fileInput').click();
-});
-$('fileInput').addEventListener('change', function(ev){
-  var f = ev.target.files && ev.target.files[0];
-  if (!f) return;
-  f.text().then(function(content){
-    fileData = { name: f.name, content: content };
-    $('fileName').textContent = f.name + ' (' + Math.max(1, Math.round(content.length / 102.4) / 10) + ' KB)';
-  });
-});
-window.__astralFilePicked = function(name, content){
-  fileData = { name: name, content: content };
-  $('fileName').textContent = name;
-};
+/* file pick */
+$('pickFile').addEventListener('click',function(){
+ if(window.AstralAndroid&&window.AstralAndroid.pickFile)window.AstralAndroid.pickFile();else $('fileInput').click();});
+$('fileInput').addEventListener('change',function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;
+ f.text().then(function(c){fileData={name:f.name,content:c};$('fileName').textContent=f.name+' ('+kb(c.length)+')'})});
+window.__astralFilePicked=function(name,content){fileData={name:name,content:content};$('fileName').textContent=name};
+
+/* bridge */
+function token(){return new URLSearchParams(location.search).get('t')||''}
+function api(path,opts){opts=opts||{};opts.headers=Object.assign({'X-Astral-Token':token()},opts.headers||{});
+ return fetch(path,opts).then(function(r){return r.json()})}
+function androidCall(method,arg){return new Promise(function(resolve){var id=++callbackSeq;callbacks[id]=resolve;
+ if(arg===undefined)window.AstralAndroid[method](id);else window.AstralAndroid[method](arg,id);})}
+window.__astralCallback=function(id,json){var r=callbacks[id];delete callbacks[id];
+ if(r){try{r(JSON.parse(json))}catch(e){r({ok:false,error:String(e)})}}};
 
 function collectInput(){
-  if (mode === 'code') {
-    var code = $('codeInput').value;
-    if (!code.trim()) throw new Error('Paste a script first.');
-    return { mode: 'code', code: code };
-  }
-  if (mode === 'link') {
-    var link = $('linkInput').value.trim();
-    if (!/^https:\/\//i.test(link)) throw new Error('Enter an https link.');
-    return { mode: 'link', url: link };
-  }
-  if (!fileData) throw new Error('Choose a file first.');
-  return { mode: 'file', name: fileData.name, content: fileData.content };
+ var p={settings:settings};
+ if(mode==='code'){var c=$('codeInput').value;if(!c.trim())throw new Error('Paste a script first.');p.mode='code';p.code=c;}
+ else if(mode==='link'){var l=$('linkInput').value.trim();if(!/^https:\/\//i.test(l))throw new Error('Enter an https link.');p.mode='link';p.url=l;}
+ else{if(!fileData)throw new Error('Choose a file first.');p.mode='file';p.name=fileData.name;p.content=fileData.content;}
+ return p;
 }
-
-function runViaServer(payload){
-  var token = new URLSearchParams(location.search).get('t') || '';
-  return fetch('/api/run', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Astral-Token': token },
-    body: JSON.stringify(payload)
-  }).then(function(r){ return r.json(); });
+function showOutput(name,source,savedTo){
+ lastResult={name:name,source:source};
+ $('outName').textContent=name;
+ var lines=source.split('\n').length;
+ $('outMeta').textContent=kb(source.length)+' · '+lines+' lines'+(savedTo?' · saved to '+savedTo:'');
+ var html='<table>'+source.replace(/\n$/,'').split('\n').map(function(line,i){
+  return '<tr><td class="ln">'+(i+1)+'</td><td>'+esc(line||' ')+'</td></tr>'}).join('')+'</table>';
+ $('codeBox').innerHTML=html;
+ $('copyBtn').disabled=false;$('saveBtn').disabled=false;
 }
+$('runBtn').addEventListener('click',function(){
+ var payload;try{payload=collectInput()}catch(e){setStatus(e.message,true);return}
+ var btn=$('runBtn');btn.disabled=true;btn.textContent='Logging…';setStatus('Executing in the simulated environment…');
+ var run=(window.AstralAndroid&&window.AstralAndroid.run)?androidCall('run',JSON.stringify(payload))
+  :api('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ run.then(function(res){
+  btn.disabled=false;btn.textContent='Log script';
+  if(res&&res.log){$('runLog').textContent=res.log;$('logBox').classList.remove('hidden')}
+  if(!res||!res.ok){setStatus('Failed: '+((res&&res.error)||'unknown error'),true);return}
+  showOutput(res.name||'output.lua',res.source||'',res.savedTo);
+  setStatus('Done. Source reconstructed.');
+  $('outCard').scrollIntoView({behavior:'smooth',block:'start'});
+ }).catch(function(e){btn.disabled=false;btn.textContent='Log script';setStatus('Failed: '+e.message,true)});
+});
+$('copyBtn').addEventListener('click',function(){if(!lastResult)return;
+ if(window.AstralAndroid&&window.AstralAndroid.copy){window.AstralAndroid.copy(lastResult.source);setStatus('Copied.');return}
+ navigator.clipboard.writeText(lastResult.source).then(function(){setStatus('Copied.')})});
+$('saveBtn').addEventListener('click',function(){if(!lastResult)return;
+ if(window.AstralAndroid&&window.AstralAndroid.save){window.AstralAndroid.save(lastResult.name,lastResult.source);setStatus('Saved to Downloads/'+lastResult.name);return}
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastResult.source],{type:'text/plain'}));
+ a.download=lastResult.name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)});
 
-function runViaAndroid(payload){
-  return new Promise(function(resolve){
-    var id = ++callbackSeq;
-    callbacks[id] = resolve;
-    window.AstralAndroid.run(JSON.stringify(payload), id);
-  });
+/* files / outputs */
+function renderFiles(files){
+ var box=$('filesList');
+ if(!files||!files.length){box.innerHTML='<div class="empty">No outputs yet.<br>Log a script and it will show up here.</div>';return}
+ box.innerHTML=files.map(function(f){
+  return '<div class="file-row" data-name="'+esc(f.name)+'"><div class="dot">&lt;/&gt;</div>'
+   +'<div class="grow"><div class="out-name">'+esc(f.name)+'</div><div class="out-meta">'
+   +kb(f.size||0)+(f.modified?' · '+new Date(f.modified).toLocaleString():'')+'</div></div>'
+   +'<button class="iconbtn" data-del="'+esc(f.name)+'" title="Delete">✕</button></div>'}).join('');
+ box.querySelectorAll('.file-row').forEach(function(row){row.addEventListener('click',function(ev){
+  if(ev.target.dataset&&ev.target.dataset.del)return;openOutput(row.dataset.name)})});
+ box.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){deleteOutput(b.dataset.del)})});
 }
-window.__astralCallback = function(id, json){
-  var resolve = callbacks[id];
-  delete callbacks[id];
-  if (resolve) { try { resolve(JSON.parse(json)); } catch (e) { resolve({ ok:false, error:String(e) }); } }
-};
+function loadFiles(){
+ if(window.AstralAndroid&&window.AstralAndroid.listOutputs){
+  androidCall('listOutputs').then(function(r){renderFiles(r&&r.files)});return}
+ api('/api/outputs').then(function(r){renderFiles(r&&r.files)}).catch(function(){renderFiles([])});
+}
+function openOutput(name){
+ var done=function(r){if(r&&r.ok){showOutput(r.name,r.source,'Outputs/'+r.name);
+  document.querySelector('[data-tab="logger"]').click();
+  setTimeout(function(){$('outCard').scrollIntoView({behavior:'smooth'})},60)}};
+ if(window.AstralAndroid&&window.AstralAndroid.readOutput)androidCall('readOutput',name).then(done);
+ else api('/api/output?name='+encodeURIComponent(name)).then(done);
+}
+function deleteOutput(name){
+ var done=function(){loadFiles()};
+ if(window.AstralAndroid&&window.AstralAndroid.deleteOutput)androidCall('deleteOutput',name).then(done);
+ else api('/api/output?name='+encodeURIComponent(name),{method:'DELETE'}).then(done);
+}
+$('refreshFiles').addEventListener('click',loadFiles);
 
-$('runBtn').addEventListener('click', function(){
-  var payload;
-  try { payload = collectInput(); }
-  catch (e) { setStatus(e.message, true); return; }
-  var btn = $('runBtn');
-  btn.disabled = true;
-  btn.textContent = 'Logging...';
-  setStatus('Executing in the simulated environment...');
-  var run = (window.AstralAndroid && window.AstralAndroid.run) ? runViaAndroid(payload) : runViaServer(payload);
-  run.then(function(res){
-    btn.disabled = false;
-    btn.textContent = 'Log script';
-    if (res && res.log) {
-      $('runLog').textContent = res.log;
-      $('logBox').classList.remove('hidden');
-    }
-    if (!res || !res.ok) {
-      setStatus('Failed: ' + ((res && res.error) || 'unknown error'), true);
-      return;
-    }
-    lastResult = { source: res.source || '', name: res.name || 'output.lua' };
-    var out = $('output');
-    out.textContent = lastResult.source;
-    out.classList.remove('empty');
-    var lines = lastResult.source.split('\n').length;
-    var kb = Math.max(0.1, Math.round(lastResult.source.length / 102.4) / 10);
-    $('outMeta').textContent = lastResult.name + ' — ' + kb + ' KB, ' + lines + ' lines'
-      + (res.savedTo ? ' — saved to ' + res.savedTo : '');
-    $('copyBtn').disabled = false;
-    $('saveBtn').disabled = false;
-    setStatus('Done. Source reconstructed.');
-  }).catch(function(e){
-    btn.disabled = false;
-    btn.textContent = 'Log script';
-    setStatus('Failed: ' + e.message, true);
-  });
+/* updates */
+$('checkUpdate').addEventListener('click',function(){
+ var el=$('updateStatus');el.textContent='Checking GitHub…';
+ fetch('https://api.github.com/repos/z-7z/Astral-Logger/releases/latest')
+ .then(function(r){if(!r.ok)throw new Error('no release yet');return r.json()})
+ .then(function(r){el.innerHTML='Latest release: <b>'+esc(r.tag_name||'')+'</b> — <a style="color:#d8b4fe" href="'+esc(r.html_url||'#')+'" target="_blank" rel="noopener">open</a>'})
+ .catch(function(){el.innerHTML='No published release found. Latest code: <a style="color:#d8b4fe" href="https://github.com/z-7z/Astral-Logger" target="_blank" rel="noopener">github.com/z-7z/Astral-Logger</a>'});
 });
-
-$('copyBtn').addEventListener('click', function(){
-  if (!lastResult) return;
-  if (window.AstralAndroid && window.AstralAndroid.copy) {
-    window.AstralAndroid.copy(lastResult.source);
-    setStatus('Copied.');
-    return;
-  }
-  navigator.clipboard.writeText(lastResult.source).then(function(){ setStatus('Copied.'); });
-});
-
-$('saveBtn').addEventListener('click', function(){
-  if (!lastResult) return;
-  if (window.AstralAndroid && window.AstralAndroid.save) {
-    window.AstralAndroid.save(lastResult.name, lastResult.source);
-    setStatus('Saved to Downloads/' + lastResult.name);
-    return;
-  }
-  var blob = new Blob([lastResult.source], { type: 'text/plain' });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = lastResult.name;
-  a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
-});
-
-if (window.AstralAndroid) $('versionBadge').textContent = 'Android GUI';
-</script>
-</body>
-</html>
+if(window.AstralAndroid)$('verBadge').textContent='v1.6.0 · Android';
+</script></body></html>

@@ -14,6 +14,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -49,7 +50,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
         webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(false);
+        webView.getSettings().setDomStorageEnabled(true);
         webView.addJavascriptInterface(new Bridge(), "AstralAndroid");
         setContentView(webView);
         Executors.newSingleThreadExecutor().execute(() -> {
@@ -138,6 +139,15 @@ public class MainActivity extends Activity {
                 name = "output.lua";
                 args.add("--code");
                 args.add(payload.optString("code", ""));
+            }
+            JSONObject st = payload.optJSONObject("settings");
+            if (st != null) {
+                String executor = st.optString("executor", "");
+                if (executor.matches("[A-Za-z0-9 _-]{1,30}")) { args.add("--executor"); args.add(executor); }
+                int timeout = Math.min(120, Math.max(5, st.optInt("timeout", 45)));
+                args.add("--timeout"); args.add(String.valueOf(timeout));
+                if (st.optBoolean("explore")) args.add("--explore");
+                if (st.optBoolean("exploreCallbacks")) args.add("--explore-callbacks");
             }
             File outDir = new File(getFilesDir(), "Outputs");
             outDir.mkdirs();
@@ -258,6 +268,77 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 clipboard.setPrimaryClip(ClipData.newPlainText("Astral Logger output", text));
+            });
+        }
+
+        private void reply(int callbackId, JSONObject result) {
+            String js = "window.__astralCallback(" + callbackId + ","
+                    + JSONObject.quote(result.toString()) + ")";
+            runOnUiThread(() -> webView.evaluateJavascript(js, null));
+        }
+
+        private File outputFile(String name) {
+            String base = new File(name == null ? "" : name).getName();
+            if (!base.matches("[A-Za-z0-9._-]+\\.(lua|luau|txt)") || base.startsWith(".")) return null;
+            return new File(new File(getFilesDir(), "Outputs"), base);
+        }
+
+        @JavascriptInterface
+        public void listOutputs(int callbackId) {
+            Executors.newSingleThreadExecutor().execute(() -> {
+                JSONObject result = new JSONObject();
+                try {
+                    JSONArray files = new JSONArray();
+                    File[] list = new File(getFilesDir(), "Outputs").listFiles();
+                    if (list != null) {
+                        java.util.Arrays.sort(list, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+                        for (File f : list) {
+                            if (outputFile(f.getName()) == null) continue;
+                            JSONObject item = new JSONObject();
+                            item.put("name", f.getName());
+                            item.put("size", f.length());
+                            item.put("modified", f.lastModified());
+                            files.put(item);
+                        }
+                    }
+                    result.put("ok", true);
+                    result.put("files", files);
+                } catch (Exception e) {
+                    try { result.put("ok", false); result.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                reply(callbackId, result);
+            });
+        }
+
+        @JavascriptInterface
+        public void readOutput(String name, int callbackId) {
+            Executors.newSingleThreadExecutor().execute(() -> {
+                JSONObject result = new JSONObject();
+                try {
+                    File file = outputFile(name);
+                    if (file == null || !file.exists()) throw new Exception("not found");
+                    result.put("ok", true);
+                    result.put("name", file.getName());
+                    result.put("source", new String(readAll(file), StandardCharsets.UTF_8));
+                } catch (Exception e) {
+                    try { result.put("ok", false); result.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                reply(callbackId, result);
+            });
+        }
+
+        @JavascriptInterface
+        public void deleteOutput(String name, int callbackId) {
+            Executors.newSingleThreadExecutor().execute(() -> {
+                JSONObject result = new JSONObject();
+                try {
+                    File file = outputFile(name);
+                    if (file != null) file.delete();
+                    result.put("ok", true);
+                } catch (Exception e) {
+                    try { result.put("ok", false); result.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                reply(callbackId, result);
             });
         }
 

@@ -19,8 +19,9 @@ for the step-by-step install.
 
 Two ways to run it, same engine either way:
 
-- **GUI** — a clean white/black/grey interface (Code / Link / File tabs,
-  reconstructed source, copy/save). No ASCII banner.
+- **GUI** — a black/violet app interface with Settings, Files, Logger,
+  Updates and About Us tabs; Code / Link / File input, a browsable
+  Outputs list, reconstructed source with line numbers, copy/save.
 - **CLI** — the terminal tool documented below.
 
 Downloads are built by GitHub Actions on every push to `main` and
