@@ -122,24 +122,11 @@ details{margin-top:12px}summary{color:#8a8a8a;font-size:13px;cursor:pointer}
 .file-ic .ic{width:21px;height:21px}
 h2 .ic{width:21px;height:21px}
 
-/* ---- professional loading screen ---- */
+/* ---- loading screen: spinning circle only ---- */
 #splash{position:fixed;inset:0;z-index:100;background:#000;display:flex;
- flex-direction:column;align-items:center;justify-content:center;text-align:center;
- padding:32px;transition:opacity .45s ease,visibility .45s}
+ align-items:center;justify-content:center;transition:opacity .45s ease,visibility .45s}
 #splash.done{opacity:0;visibility:hidden;pointer-events:none}
-.splash-glow{position:absolute;width:420px;height:420px;border-radius:50%;
- background:radial-gradient(circle,rgba(168,85,247,.28),rgba(168,85,247,0) 65%);
- top:50%;left:50%;transform:translate(-50%,-62%);pointer-events:none}
-.splash-logo{width:118px;height:118px;position:relative;
- animation:splashIn .7s cubic-bezier(.2,.9,.25,1.2) both}
-@keyframes splashIn{from{opacity:0;transform:scale(.82) translateY(14px)}
- to{opacity:1;transform:scale(1) translateY(0)}}
-.splash-name{position:relative;font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:22px}
-.splash-sub{position:relative;color:#a3a3a3;font-size:14px;margin-top:6px}
-.splash-bar{position:relative;width:min(260px,70vw);height:5px;border-radius:999px;
- background:#1f1f1f;margin-top:38px;overflow:hidden}
-.splash-fill{height:100%;width:8%;border-radius:999px;
- background:linear-gradient(90deg,#a855f7,#e879f9,#fff);transition:width .35s ease}
-.splash-status{position:relative;color:#8a8a8a;font-size:12.5px;margin-top:14px;min-height:16px}
-.splash-ver{position:absolute;bottom:34px;left:0;right:0;color:#555;font-size:12px}
-@media(prefers-reduced-motion:reduce){.splash-logo{animation:none}#splash{transition:none}}
+.spinner{width:52px;height:52px;border-radius:50%;
+ border:5px solid #2a2a2a;border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}#splash{transition:none}}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Astral Logger app icon, drawn mathematically (stdlib only).
 
-Design: a black rounded tile, a bold white "A", a violet orbit ring
+Design: a black rounded tile, a bold white "A", a white orbit ring
 crossing it and a four-point star -- the Astral mark. Rendered with
 signed-distance shapes and 3x3 supersampling, so every size from
 16px favicon to 512px store art stays clean. Used for the Android
@@ -30,34 +30,34 @@ def _sample(x, y):
     tile = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - 0.20
     if tile > 0.012:
         return (0, 0, 0, 0)
-    # background: near-black vertical gradient with a violet glow top-right
+    # background: black vertical gradient with a white glow top-right
     t = (y + 1) / 2
-    col = _lerp((26, 24, 34), (6, 6, 8), t)
+    col = _lerp((38, 38, 38), (0, 0, 0), t)
     glow = max(0.0, 1.0 - math.hypot(x - 0.55, y + 0.6) / 1.15)
-    col = _lerp(col, (88, 40, 140), glow * glow * 0.55)
+    col = _lerp(col, (70, 70, 70), glow * glow * 0.55)
     # orbit ring (rotated ellipse), behind the A
     ca, sa = math.cos(-0.32), math.sin(-0.32)
     rx, ry = x * ca - y * sa, x * sa + y * ca
     ring_r = math.hypot(rx / 0.80, ry / 0.30)
     if abs(ring_r - 1.0) < 0.045:
-        col = _lerp((168, 85, 247), (217, 70, 239), (x + 1) / 2)
+        col = _lerp((255, 255, 255), (150, 150, 150), (x + 1) / 2)
     # the A: two strokes + crossbar
     d = min(_seg(x, y, -0.40, 0.50, 0.0, -0.54),
             _seg(x, y, 0.0, -0.54, 0.40, 0.50))
     if d < 0.088:
-        col = _lerp((255, 255, 255), (214, 214, 224), t)
+        col = _lerp((255, 255, 255), (210, 210, 210), t)
     if _seg(x, y, -0.235, 0.16, 0.235, 0.16) < 0.052:
-        col = _lerp((192, 132, 252), (232, 121, 249), (x + 1) / 2)
+        col = _lerp((255, 255, 255), (170, 170, 170), (x + 1) / 2)
     # front arc of the orbit, crossing in front of the A legs
     if abs(ring_r - 1.0) < 0.045 and y > 0.22:
-        col = _lerp((168, 85, 247), (217, 70, 239), (x + 1) / 2)
+        col = _lerp((255, 255, 255), (150, 150, 150), (x + 1) / 2)
     # four-point star, top right (concave sparkle)
     sx, sy = abs(x - 0.52) / 0.17, abs(y + 0.52) / 0.17
     if sx ** 0.55 + sy ** 0.55 < 1.0:
         col = (255, 255, 255)
     # tile edge highlight
     if tile > -0.018:
-        col = _lerp(col, (120, 116, 140), 0.65)
+        col = _lerp(col, (140, 140, 140), 0.65)
     alpha = 255 if tile < -0.004 else int(255 * max(0.0, (0.012 - tile) / 0.016))
     return (int(col[0]), int(col[1]), int(col[2]), alpha)
 
