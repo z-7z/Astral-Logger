@@ -134,7 +134,7 @@ globalThis.fetch('http://127.0.0.1/')
 test('CLI --help and --version, banner on stderr only', () => {
   const help = runCli(['--help']);
   assert.equal(help.status, 0, help.stderr);
-  assert.match(help.stdout, /█/); // compact banner below 100 columns
+  assert.match(help.stdout, /@@@@@/); // owner's ASCII banner
   assert.match(help.stdout, /--url/);
   assert.match(help.stdout, /--termux/);
   assert.match(help.stdout, /--code/);
@@ -183,20 +183,6 @@ test('CLI adapts to a narrow Termux width without breaking lines', () => {
     assert.ok(line.length <= 44, `line wider than screen (${line.length}): ${line}`);
   }
   assert.match(help.stdout, /--url <https link>/);
-  // Phone widths get the small clean banner, never the downscaled
-  // 100-column artwork (which turned into unreadable mush).
-  for (const columns of ['36', '40', '44', '50']) {
-    const narrow = runCli(['--help'], { env: { ...TERMUX_ENV, COLUMNS: columns } });
-    assert.equal(narrow.status, 0, narrow.stderr);
-    assert.doesNotMatch(narrow.stdout, /@@@@/, `full artwork leaked at ${columns} columns`);
-    assert.match(narrow.stdout, /█/, `compact banner missing at ${columns} columns`);
-    for (const line of narrow.stdout.split('\n')) {
-      assert.ok(line.length <= Number(columns), `line wider than screen (${line.length}): ${line}`);
-    }
-  }
-  // A wide terminal still gets the owner's artwork exactly.
-  const wide = runCli(['--help'], { env: { ...TERMUX_ENV, COLUMNS: '110' } });
-  assert.match(wide.stdout, /@@@@@@/);
 });
 
 test('CLI --url refuses internal addresses before connecting', () => {

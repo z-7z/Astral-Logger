@@ -262,7 +262,17 @@ async function dumpEnvironmentInProcess(source, options = {}) {
       options = {...options, runtime: 'luau', executorApiSurface: true};
     }
   }
-  if (String(process.env.ARENA_ENV_OS_SANDBOX || 'required').trim().toLowerCase() === 'required' || options.runtime === 'luau' || options.exploreEvents || options.trace || options.profile || options.scheduler || options.compat) return dumpWithLuau(source, options);
+  // Termux mode: the Luau backend isolates its own child under the Node
+  // permission model, so it is the default there too. The legacy WASM
+  // backend runs in this process, so in Termux mode it is only allowed
+  // inside the already-isolated legacy child (termuxChild, set by
+  // dumper-child.js itself) -- never in the CLI/host process.
+  if (options.termux === true && options.runtime !== 'legacy') return dumpWithLuau(source, options);
+  if (options.termux === true && options.termuxChild !== true) {
+    throw Object.assign(new Error('Legacy dumper in Termux mode runs only inside its isolated child process.'),
+      {code: 'DUMPER_SANDBOX_UNAVAILABLE'});
+  }
+  if ((options.termux !== true && String(process.env.ARENA_ENV_OS_SANDBOX || 'required').trim().toLowerCase() === 'required') || options.runtime === 'luau' || options.exploreEvents || options.trace || options.profile || options.scheduler || options.compat) return dumpWithLuau(source, options);
   if (options.runtime && options.runtime !== 'legacy') throw Object.assign(new Error('Unknown dumper runtime.'), {code: 'DUMPER_UNAVAILABLE'});
   const stage = (name) => { try { options.onStage?.(name); } catch {} };
   stage('Starting sandbox');
@@ -614,7 +624,12 @@ async function dumpPrimary(source, options = {}) {
   // the legacy WASM backend is an explicit operator opt-out ('off'/'auto'),
   // never the accidental default when a host variable is lost.
   const osSandboxMode = String(process.env.ARENA_ENV_OS_SANDBOX || 'required').trim().toLowerCase();
-  if (osSandboxMode === 'required' && options.runtime === 'legacy') {
+  // Termux mode is the operator's explicit alternative boundary (Node
+  // permission model + network guard, weaker than bubblewrap): the Luau
+  // backend is the default there, and explicit legacy runs in its own
+  // isolated child below instead of being refused for lack of bubblewrap.
+  const termux = options.termux === true;
+  if (!termux && osSandboxMode === 'required' && options.runtime === 'legacy') {
     throw Object.assign(new Error('Legacy dumper is disabled when Luau OS isolation is required.'), {code:'DUMPER_SANDBOX_UNAVAILABLE'});
   }
   if (typeof source !== 'string' || Buffer.byteLength(source, 'utf8') > 4 * 1024 * 1024) {
@@ -623,7 +638,8 @@ async function dumpPrimary(source, options = {}) {
   if (options.dumperScript && !require('node:fs').existsSync(options.dumperScript)) {
     throw Object.assign(new Error(`Arena Env dumper script is unavailable at ${options.dumperScript}`), {code: 'DUMPER_UNAVAILABLE'});
   }
-  if (osSandboxMode === 'required' || options.runtime === 'luau' || options.exploreEvents || options.trace || options.profile || options.scheduler || options.compat || options.executor || options.decodeSurface || options.executorApiSurface) {
+  if (termux ? options.runtime !== 'legacy'
+    : (osSandboxMode === 'required' || options.runtime === 'luau' || options.exploreEvents || options.trace || options.profile || options.scheduler || options.compat || options.executor || options.decodeSurface || options.executorApiSurface)) {
     // Required mode already runs the Luau backend in its own bubblewrap
     // child. Routing through the legacy fork first only added a second
     // sandbox whose --clearenv dropped TOOLS_ROOT, so in the Docker layout
@@ -633,11 +649,19 @@ async function dumpPrimary(source, options = {}) {
   }
   const timeout = Math.max(1, Math.min(Number(options.timeoutMs) || 45000, 120000));
   const forwarded = {};
-  for (const key of ['timeoutMs', 'runtime', 'exploreCallbacks', 'exploreEvents', 'trace', 'profile', 'scheduler', 'compat', 'dumperScript', 'compatScript', 'maxLayers', 'loopGuard', 'executor', 'executorVersion', 'decodeSurface', 'executorApiSurface']) {
+  for (const key of ['timeoutMs', 'runtime', 'exploreCallbacks', 'exploreEvents', 'trace', 'profile', 'scheduler', 'compat', 'dumperScript', 'compatScript', 'maxLayers', 'loopGuard', 'executor', 'executorVersion', 'decodeSurface', 'executorApiSurface', 'termux']) {
     if (options[key] !== undefined) forwarded[key] = options[key];
   }
   const env = { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' };
-  for (const key of ['TOOLS_ROOT', 'DUMPER_SCRIPT', 'DUMPER_COMPAT', 'DUMPER_CHAIN', 'ARENA_ENV_OS_SANDBOX']) if (process.env[key]) env[key] = process.env[key];
+  if (termux) {
+    // Scrubbed like the Luau child: PATH (Termux prefix first) and LANG
+    // only -- no host variables ride into the legacy child either.
+    const prefix = typeof process.env.PREFIX === 'string' && /(^|\/)com\.termux(\/|$)/.test(process.env.PREFIX)
+      ? process.env.PREFIX.replace(/\/+$/, '') : null;
+    if (prefix) env.PATH = `${prefix}/bin:/usr/bin:/bin`;
+  } else {
+    for (const key of ['TOOLS_ROOT', 'DUMPER_SCRIPT', 'DUMPER_COMPAT', 'DUMPER_CHAIN', 'ARENA_ENV_OS_SANDBOX']) if (process.env[key]) env[key] = process.env[key];
+  }
   const stage = (name) => { try { options.onStage?.(name); } catch {} };
   const startedAt = Date.now();
   const legacy = await new Promise((resolve, reject) => {
@@ -647,6 +671,7 @@ async function dumpPrimary(source, options = {}) {
     try {
       isolation = require('./sandbox').forkIsolation({
         scriptDir: __dirname,
+        termux,
         execArgv: ['--max-old-space-size=192', '--wasm-max-mem-pages=4096'],
         // The legacy harness reads Env/ (ArenaEnv, compat, loop guard)
         // beside the bot tree in a checkout, under TOOLS_ROOT in Docker.
