@@ -14,9 +14,10 @@
 //     --stdout (or output "-") prints it to stdout instead;
 //   - on a real terminal the screen is cleared first (clear), so only
 //     this run's interface stays visible; --no-clear keeps scrollback;
-//   - input is a file, --url <https link>, --code "text", or stdin
-//     (`-`, or piped stdin with no input argument); output is stdout
-//     or a file. --url is fetched by the CLI itself under an SSRF
+//   - input is a file (--file <path> or positional), --url/--link
+//     <https link>, --code "text", or stdin (`-`, or piped stdin
+//     with no input argument); output is stdout or a file. Links
+//     are fetched by the CLI itself under an SSRF
 //     guard (Env/url-input.js); the logger child still has no network;
 //   - the interface adapts to the terminal width (Termux portrait is
 //     narrow): banner, rules and every status/help line wrap or
@@ -170,7 +171,7 @@ function banner(stream) {
         : paint(color, '90', line)),
     ...wrapText('Environment logger for Luau: runs a script inside a simulated Roblox/executor environment, records what it actually does, and reconstructs readable source from the observed behaviour.', width)
       .map((line) => paint(color, '37', line)),
-    ...wrapText('input: file | --url <https link> | --code "text" | stdin    output: Outputs/<name>.lua (default) | file | --stdout    isolation: bubblewrap (Linux) / Termux guard', width)
+    ...wrapText('input: --file <path> | --url/--link <https link> | --code "text" | stdin    output: Outputs/<name>.lua (default) | file | --stdout    isolation: bubblewrap (Linux) / Termux guard', width)
       .map((line) => paint(color, '2;90', line)),
     '',
   ];
@@ -196,6 +197,8 @@ function helpText(stream) {
     head('USAGE'),
     '  node Env/run.js <input.lua> [output.luau] [options]',
     '  node Env/run.js --url <https link> [output.luau] [options]',
+    '  node Env/run.js --link <https link> [output.luau] [options]',
+    '  node Env/run.js --file <input.lua> [output.luau] [options]',
     '  node Env/run.js --code \'print("Hello")\' [options]',
     '  cat input.lua | node Env/run.js - [output.luau] [options]',
     '',
@@ -213,6 +216,8 @@ function helpText(stream) {
     '                         and log it (https only; private/internal',
     '                         addresses refused; 4 MiB / 15s limits;',
     '                         redirects re-checked the same way)',
+    '  --link <https link>    same as --url',
+    '  --file <input.lua>     same as the positional input file',
     '  --code <text>          log this Luau source text instead of a file',
     '  -o, --output <file>    same as the positional output file',
     '',
@@ -257,6 +262,8 @@ function helpText(stream) {
     head('EXAMPLES'),
     '  node Env/run.js script.lua out.luau',
     '  node Env/run.js --url https://example.com/script.lua out.luau',
+    '  node Env/run.js --link https://example.com/script.lua',
+    '  node Env/run.js --file script.lua',
     '  node Env/run.js --code \'print("Hello")\'',
     '  cat script.lua | node Env/run.js - out.luau',
     '  node Env/run.js script.lua --executor Delta --explore',
@@ -285,6 +292,8 @@ class UsageError extends Error {}
 const VALUE_OPTIONS = new Map([
   ['--code', 'code'],
   ['--url', 'url'],
+  ['--link', 'url'],
+  ['--file', 'file'],
   ['--executor', 'executor'],
   ['--profile', 'profile'],
   ['--scheduler', 'scheduler'],
@@ -439,18 +448,21 @@ async function main() {
   if (!opts.quiet && !opts.noBanner) process.stderr.write(banner(process.stderr));
 
   // Resolve input: --code, a file, "-" (stdin), or piped stdin.
-  if (opts.code !== undefined && opts.url !== undefined) {
-    throw new UsageError('--code and --url cannot be combined; pick one input');
+  const namedInputs = [opts.code, opts.url, opts.file]
+    .filter((value) => value !== undefined).length;
+  if (namedInputs > 1) {
+    throw new UsageError('--code, --url/--link and --file cannot be combined; pick one input');
   }
-  if ((opts.code !== undefined || opts.url !== undefined) && opts.positional.length > 1) {
-    throw new UsageError('--code/--url take at most one positional argument (the output file)');
+  if (namedInputs === 1 && opts.positional.length > 1) {
+    throw new UsageError('--code/--url/--link/--file take at most one positional argument (the output file)');
   }
   if (opts.positional.length > 2) {
     throw new UsageError('too many arguments; expected <input.lua> [output.luau] -- see --help');
   }
   let inputPath = null;
   let outputPath = opts.output || null;
-  if (opts.code !== undefined || opts.url !== undefined) {
+  if (namedInputs === 1) {
+    if (opts.file !== undefined) inputPath = opts.file;
     if (opts.positional.length === 1 && !outputPath) outputPath = opts.positional[0];
     else if (opts.positional.length === 1 && outputPath) throw new UsageError('output given twice (positional and --output)');
   } else if (opts.positional.length >= 1) {
@@ -462,7 +474,7 @@ async function main() {
   } else if (!process.stdin.isTTY) {
     inputPath = '-';
   } else {
-    throw new UsageError('no input given; pass a file, --url <https link>, --code "text", or pipe stdin -- see --help');
+    throw new UsageError('no input given; pass --file <input.lua>, --url/--link <https link>, --code "text", or pipe stdin -- see --help');
   }
   if (outputPath === '-') outputPath = null;
   if (opts.stdout && outputPath) {

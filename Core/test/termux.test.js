@@ -212,3 +212,26 @@ test('CLI --url refuses internal addresses before connecting', () => {
   assert.equal(http.status, 1);
   assert.match(http.stderr, /only https/);
 });
+
+test('CLI --link is an alias of --url and --file names the input file', () => {
+  const refused = runCli(['--link', 'https://127.0.0.1/script.lua']);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /non-public address/);
+  const help = runCli(['--help']);
+  assert.match(help.stdout, /--link <https link>/);
+  assert.match(help.stdout, /--file <input\.lua>/);
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'astral-file-'));
+  try {
+    fs.writeFileSync(path.join(cwd, 'myscript.lua'), 'print("Hello file")\n');
+    const logged = runCli(['--file', 'myscript.lua'], { cwd });
+    assert.equal(logged.status, 0, logged.stderr);
+    assert.match(
+      fs.readFileSync(path.join(cwd, 'Outputs', 'myscript.lua'), 'utf8'),
+      /print\("Hello file"\)/);
+    const combined = runCli(['--file', 'myscript.lua', '--link', 'https://example.com/x.lua'], { cwd });
+    assert.equal(combined.status, 2);
+    assert.match(combined.stderr, /cannot be combined/);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});

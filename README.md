@@ -85,6 +85,10 @@ node Env/run.js script.lua out.luau
 
 # A public https link (fetched safely, then logged the same way)
 node Env/run.js --url https://example.com/script.lua out.luau
+node Env/run.js --link https://example.com/script.lua
+
+# A file can also be named explicitly
+node Env/run.js --file script.lua
 
 # Source text directly
 node Env/run.js --code 'print("Hello")'
@@ -100,10 +104,10 @@ node Env/run.js script.lua out.luau --executor Delta --explore
 node Env/run.js script.lua out.luau --legacy
 ```
 
-`--url` accepts public `https://` links only: private/internal addresses
+`--url` (alias `--link`) accepts public `https://` links only: private/internal addresses
 are refused (SSRF guard, redirects re-checked the same way), the download
 is capped at 4 MiB and 15 seconds, and the fetched script still runs
-inside the same isolation with no network. A file, `--url`, `--code` and
+inside the same isolation with no network. A file (`--file` or positional), `--url`/`--link`, `--code` and
 stdin are interchangeable inputs. By default the reconstructed source
 is saved automatically under `Outputs/` in the current directory --
 `Outputs/<input-name>.lua` for a file or link, and a slug of the code
@@ -162,6 +166,8 @@ node Env/run.js script.lua out.luau
 
 # Links, source text and stdin work the same as on Termux
 node Env/run.js --url https://example.com/script.lua out.luau
+node Env/run.js --link https://example.com/script.lua
+node Env/run.js --file script.lua
 node Env/run.js --code 'print("Hello")'
 cat script.lua | node Env/run.js - out.luau
 
