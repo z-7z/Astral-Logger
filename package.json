@@ -6,7 +6,7 @@
     "luau-web": "1.5.1",
     "wasmoon": "^1.16.0"
   },
-  "description": "#1 Free Logger LuaU By discord.gg/astrl — CLI environment logger that simulates a Roblox/executor environment and reconstructs readable Luau source from recorded behaviour. Linux: fail-closed bubblewrap isolation. Termux/Android: disposable child under Node's permission model plus a network guard (weaker than bubblewrap, labelled as such).",
+  "description": "#1 Free Logger LuaU By discord.gg/astrl \u2014 CLI environment logger that simulates a Roblox/executor environment and reconstructs readable Luau source from recorded behaviour. Linux: fail-closed bubblewrap isolation. Termux/Android: disposable child under Node's permission model plus a network guard (weaker than bubblewrap, labelled as such).",
   "engines": {
     "node": ">=22"
   },
@@ -18,5 +18,5 @@
     "start": "node Env/run.js",
     "test": "node --test DiscordBot/test/*.test.js"
   },
-  "version": "1.1.1"
+  "version": "1.1.2"
 }
