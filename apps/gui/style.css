@@ -203,7 +203,7 @@ body.light .primary .ic,body.light .seg button.active .ic,body.light #tabBar but
 .actions{flex-wrap:wrap}
 @media(max-width:520px){.out-head{flex-direction:column;align-items:stretch}.actions .ghost{flex:1;justify-content:center}}
 
-/* v1.14 polish: softer depth, press feedback, focus rings, wider screens */
+/* v1.0 polish: softer depth, press feedback, focus rings, wider screens */
 .card{box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04)}
 .primary{transition:transform .15s ease,opacity .15s ease}
 .primary:active{transform:scale(.985)}
@@ -215,7 +215,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(min-width:900px){.wrap{max-width:760px}body{padding-top:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* v1.15 polish: monochrome depth, motion, hierarchy — same black style */
+/* v1.0 polish: monochrome depth, motion, hierarchy — same black style */
 body{background:radial-gradient(900px 420px at 50% -120px,#1a1a1a 0%,#000 62%)}
 ::selection{background:#fff;color:#000}
 .pane.active{animation:paneIn .32s cubic-bezier(.22,1,.36,1)}
