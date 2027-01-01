@@ -136,11 +136,13 @@ function showOutput(name, source, savedTo) {
   }).join('') + '</table>';
   $('copyBtn').disabled = false;
   $('saveBtn').disabled = false;
+  $('shareBtn').disabled = false;
 }
 $('runBtn').addEventListener('click', function () {
   var payload;
   try { payload = collectInput(); } catch (e) { setStatus(e.message, true); return; }
   var btn = $('runBtn');
+  var startedAt = Date.now();
   btn.disabled = true;
   btn.querySelector('span').textContent = 'Logging…';
   setStatus('Executing in the simulated environment…');
@@ -156,14 +158,17 @@ $('runBtn').addEventListener('click', function () {
     btn.querySelector('span').textContent = 'Log script';
     if (res && res.log) { $('runLog').textContent = res.log; $('logBox').classList.remove('hidden'); }
     if (!res || !res.ok) {
+      recordRun(payload, false, Date.now() - startedAt, null);
       setStatus('Failed: ' + ((res && res.error) || 'unknown error'), true);
       return;
     }
+    recordRun(payload, true, Date.now() - startedAt, res);
     showOutput(res.name || 'output.lua', res.source || '', res.savedTo);
     setStatus('Done. Source reconstructed.');
     loadFiles(true);
     $('outCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }).catch(function (e) {
+    recordRun(payload, false, Date.now() - startedAt, null);
     btn.disabled = false;
     btn.querySelector('span').textContent = 'Log script';
     setStatus('Failed: ' + e.message, true);
@@ -193,13 +198,17 @@ $('saveBtn').addEventListener('click', function () {
 });
 
 /* ---- files / outputs ---- */
+var allFiles = [];
 function renderFiles(files) {
+  if (files) allFiles = files;
+  files = visibleFiles();
+  renderFilesStats();
   var box = $('filesList');
-  $('statOutputs').textContent = (files ? files.length : 0)
-    + ' output' + (files && files.length === 1 ? '' : 's');
+  $('statOutputs').textContent = allFiles.length
+    + ' output' + (allFiles.length === 1 ? '' : 's');
   if (!files || !files.length) {
     box.innerHTML = '<div class="empty">' + icon('files')
-      + '<br>No outputs yet.<br>Log a script and it will show up here.</div>';
+      + (allFiles.length ? '<br>No outputs match your search.</div>' : '<br>No outputs yet.<br>Log a script and it will show up here.</div>');
     return;
   }
   box.innerHTML = files.map(function (f) {
@@ -277,3 +286,170 @@ loadFiles(true);
   setTimeout(function () { el.classList.add('done'); }, 1100);
   setTimeout(function () { el.remove(); }, 1700);
 })();
+
+/* ---- run history + stats (this device) ---- */
+var historyRuns = [];
+try { historyRuns = JSON.parse(localStorage.getItem('astral-history') || '[]'); } catch (e) { historyRuns = []; }
+function saveHistory() {
+  try { localStorage.setItem('astral-history', JSON.stringify(historyRuns.slice(0, 50))); } catch (e) { /* full */ }
+}
+function runLabel(p) {
+  if (p.mode === 'link') return p.url;
+  if (p.mode === 'file') return p.name || 'file';
+  var first = String(p.code || '').trim().split('\n')[0];
+  return first.slice(0, 60) || 'code';
+}
+function recordRun(payload, ok, ms, res) {
+  var entry = {
+    at: Date.now(), mode: payload.mode, ok: !!ok, ms: ms,
+    label: runLabel(payload),
+    name: res && res.name ? res.name : '',
+    size: res && res.source ? res.source.length : 0,
+    lines: res && res.source ? res.source.split('\n').length : 0,
+  };
+  if (payload.mode === 'code' && String(payload.code).length < 200000) entry.code = payload.code;
+  if (payload.mode === 'link') entry.url = payload.url;
+  if (payload.mode === 'file' && String(payload.content || '').length < 200000) {
+    entry.name2 = payload.name; entry.content = payload.content;
+  }
+  historyRuns.unshift(entry);
+  historyRuns = historyRuns.slice(0, 50);
+  saveHistory();
+  renderHistory();
+}
+function renderHistory() {
+  var box = $('historyList');
+  var total = historyRuns.length;
+  var okCount = historyRuns.filter(function (r) { return r.ok; }).length;
+  var today = historyRuns.filter(function (r) {
+    return new Date(r.at).toDateString() === new Date().toDateString();
+  }).length;
+  var avgMs = total ? Math.round(historyRuns.reduce(function (a, r) { return a + (r.ms || 0); }, 0) / total) : 0;
+  $('statsLine').textContent = total
+    ? total + ' runs · ' + today + ' today · ' + Math.round(okCount * 100 / total)
+      + '% success · avg ' + (avgMs / 1000).toFixed(1) + 's'
+    : 'No runs yet on this device.';
+  if (!total) {
+    box.innerHTML = '<div class="empty">Your runs will appear here.<br>Tap re-run to log the same script again.</div>';
+    return;
+  }
+  box.innerHTML = historyRuns.slice(0, 20).map(function (r, i) {
+    var canRerun = r.code || r.url || r.content;
+    return '<div class="hist-row"><span class="badge ' + (r.ok ? 'ok' : 'fail') + '">'
+      + (r.ok ? 'OK' : 'FAIL') + '</span>'
+      + '<div class="grow"><div class="out-name">' + esc(r.name || r.label) + '</div>'
+      + '<div class="out-meta">' + esc(r.mode) + ' · ' + new Date(r.at).toLocaleString()
+      + ' · ' + ((r.ms || 0) / 1000).toFixed(1) + 's'
+      + (r.ok ? ' · ' + kb(r.size) + ' · ' + r.lines + ' lines' : '') + '</div></div>'
+      + (canRerun ? '<button class="iconbtn" data-rerun="' + i + '" title="Re-run">' + icon('rerun') + '</button>' : '')
+      + '</div>';
+  }).join('');
+  box.querySelectorAll('[data-rerun]').forEach(function (b) {
+    b.addEventListener('click', function () { rerun(historyRuns[+b.dataset.rerun]); });
+  });
+}
+function rerun(r) {
+  if (!r) return;
+  var target = r.url ? 'link' : (r.content ? 'file' : 'code');
+  document.querySelector('#modeSeg [data-mode="' + target + '"]').click();
+  if (r.url) $('linkInput').value = r.url;
+  if (r.code) $('codeInput').value = r.code;
+  if (r.content) {
+    fileData = { name: r.name2 || 'script.lua', content: r.content };
+    $('fileName').textContent = fileData.name;
+  }
+  document.querySelector('[data-tab="logger"]').click();
+  $('runBtn').click();
+}
+$('clearHistory').addEventListener('click', function () {
+  historyRuns = []; saveHistory(); renderHistory();
+});
+renderHistory();
+
+/* ---- share result ---- */
+$('shareBtn').addEventListener('click', function () {
+  if (!lastResult) return;
+  if (navigator.share) {
+    navigator.share({ title: lastResult.name, text: lastResult.source })
+      .catch(function () { /* user cancelled */ });
+    return;
+  }
+  if (window.AstralAndroid && window.AstralAndroid.copy) {
+    window.AstralAndroid.copy(lastResult.source);
+    setStatus('Copied — paste it anywhere to share.');
+    return;
+  }
+  navigator.clipboard.writeText(lastResult.source).then(function () {
+    setStatus('Copied — paste it anywhere to share.');
+  });
+});
+
+/* ---- outputs search / sort / stats / export ---- */
+function visibleFiles() {
+  var q = ($('filesSearch').value || '').toLowerCase();
+  var list = allFiles.filter(function (f) { return f.name.toLowerCase().indexOf(q) !== -1; });
+  var sort = $('filesSort').value;
+  list.sort(function (a, b) {
+    if (sort === 'old') return a.modified - b.modified;
+    if (sort === 'name') return a.name.localeCompare(b.name);
+    if (sort === 'size') return b.size - a.size;
+    return b.modified - a.modified;
+  });
+  return list;
+}
+function renderFilesStats() {
+  var totalSize = allFiles.reduce(function (a, f) { return a + (f.size || 0); }, 0);
+  $('filesStats').textContent = allFiles.length
+    ? allFiles.length + ' files · ' + kb(totalSize) + ' total'
+      + (allFiles.length ? ' · avg ' + kb(totalSize / allFiles.length) : '')
+    : '';
+}
+$('filesSearch').addEventListener('input', function () { renderFiles(allFiles); });
+$('filesSort').addEventListener('change', function () { renderFiles(allFiles); });
+$('exportAll').addEventListener('click', function () {
+  var files = visibleFiles();
+  if (!files.length) return;
+  var readOne = function (f) {
+    var done = function (r) { return '-- ===== ' + f.name + ' =====\n' + ((r && r.source) || '') + '\n'; };
+    if (window.AstralAndroid && window.AstralAndroid.readOutput) return androidCall('readOutput', f.name).then(done);
+    return api('/api/output?name=' + encodeURIComponent(f.name)).then(done);
+  };
+  Promise.all(files.map(readOne)).then(function (parts) {
+    var bundle = parts.join('\n');
+    if (window.AstralAndroid && window.AstralAndroid.save) {
+      window.AstralAndroid.save('astral-outputs.lua', bundle);
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bundle], { type: 'text/plain' }));
+    a.download = 'astral-outputs.lua';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
+});
+
+/* ---- light theme ---- */
+function applyTheme(light) {
+  document.body.classList.toggle('light', !!light);
+  settings.theme = light ? 'light' : 'dark';
+  $('setTheme').checked = !!light;
+}
+applyTheme(settings.theme === 'light');
+$('setTheme').addEventListener('change', function () { applyTheme(this.checked); saveSettings(); });
+
+/* ---- keyboard shortcuts ---- */
+document.addEventListener('keydown', function (ev) {
+  if (!(ev.ctrlKey || ev.metaKey)) return;
+  var k = ev.key.toLowerCase();
+  if (k === 'enter') { ev.preventDefault(); $('runBtn').click(); }
+  else if (k === 'k') {
+    ev.preventDefault();
+    document.querySelector('[data-tab="files"]').click();
+    setTimeout(function () { $('filesSearch').focus(); }, 60);
+  } else if (k === 'c' && ev.shiftKey) { ev.preventDefault(); $('copyBtn').click(); }
+  else if (k >= '1' && k <= '5') {
+    ev.preventDefault();
+    var tabs = ['settings', 'files', 'logger', 'updates', 'about'];
+    document.querySelector('[data-tab="' + tabs[+k - 1] + '"]').click();
+  }
+});

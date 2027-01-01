@@ -130,3 +130,45 @@ h2 .ic{width:21px;height:21px}
  border:5px solid #2a2a2a;border-top-color:#fff;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}#splash{transition:none}}
+
+/* tools: search + sort + export */
+.tools{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.searchbox{flex:1;display:flex;align-items:center;gap:8px;background:#1a1a1a;
+ border:1px solid #262626;border-radius:999px;padding:0 16px;min-width:0}
+.searchbox input{flex:1;background:none;border:0;color:#fff;padding:13px 0;
+ font-size:14px;outline:none;font-family:inherit;min-width:0}
+.tools select{width:auto;flex:none;border-radius:999px;padding:13px 14px}
+.hist-row{display:flex;align-items:center;gap:12px;background:#1a1a1a;border-radius:16px;
+ padding:12px 14px;margin:0 0 8px}
+.hist-row .grow{flex:1;min-width:0}
+.badge{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;flex:none}
+.badge.ok{background:#fff;color:#000}.badge.fail{background:#3a1414;color:#f87171}
+
+/* light theme */
+body.light{background:#f4f4f4;color:#000}
+body.light .card{background:#fff;border-color:#e4e4e4}
+body.light .row,body.light .file-row,body.light .hist-row,body.light .set-row,
+body.light .linkrow,body.light .seg,body.light .searchbox{background:#f0f0f0;border-color:#e0e0e0;color:#111}
+body.light p,body.light label,body.light .status,body.light .out-meta{color:#666}
+body.light p b,body.light .linkrow{color:#000}
+body.light textarea,body.light input,body.light select{background:#f0f0f0;border-color:#ddd;color:#000}
+body.light .searchbox input{background:none}
+body.light .primary{background:#000;color:#fff}
+body.light .primary .ic{filter:none}
+body.light .ghost{background:#f0f0f0;color:#000;border-color:#ddd}
+body.light .seg .thumb,body.light #tabBar .thumb{background:#000}
+body.light .seg button.active,body.light #tabBar button.active{color:#fff}
+body.light .seg button.active .ic,body.light #tabBar button.active .ic{filter:none}
+body.light #tabBar{background:#fff;border-color:#e0e0e0}
+body.light .codebox{background:#fafafa;border-color:#e4e4e4}
+body.light .codebox td{color:#111}
+body.light .num{color:#bbb}body.light .num.on{color:#000}
+body.light .file-ic{background:#f0f0f0}
+body.light .badge.ok{background:#000;color:#fff}
+body.light #splash{background:#f4f4f4}
+body.light .spinner{border-color:#ddd;border-top-color:#000}
+body.light .ic{filter:invert(1)}
+body.light .ic[src*='-green'],body.light .ic[src*='-orange'],body.light .ic[src*='-teal'],body.light .ic[src*='-red']{filter:none}
+body.light .primary .ic,body.light .seg button.active .ic,body.light #tabBar button.active .ic{filter:none}
+.actions{flex-wrap:wrap}
+@media(max-width:520px){.out-head{flex-direction:column;align-items:stretch}.actions .ghost{flex:1;justify-content:center}}

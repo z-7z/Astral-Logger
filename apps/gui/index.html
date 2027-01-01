@@ -51,12 +51,21 @@
     <div class="actions">
      <button class="ghost" id="copyBtn" disabled><img class="ic" src="icons/copy.svg" alt="">Copy</button>
      <button class="ghost" id="saveBtn" disabled><img class="ic" src="icons/save.svg" alt="">Save</button>
+     <button class="ghost" id="shareBtn" disabled><img class="ic" src="icons/share.svg" alt="">Share</button>
     </div>
    </div>
    <div class="codebox" id="codeBox"><div class="empty">
     <img class="ic" src="icons/logo.svg" alt=""><br>
     Your reconstructed source will appear here,<br>clean and ready to copy.</div></div>
    <details id="logBox" class="hidden"><summary>Run log</summary><pre class="log" id="runLog"></pre></details>
+  </div>
+
+  <div class="card">
+   <h2><img class="ic" src="icons/history.svg" alt="">Run history</h2>
+   <p id="statsLine">No runs yet on this device.</p>
+   <div id="historyList"><div class="empty">Your runs will appear here.<br>Tap re-run to log the same script again.</div></div>
+   <button class="ghost" id="clearHistory" style="width:100%;margin-top:10px;padding:12px;justify-content:center">
+    <img class="ic" src="icons/trash.svg" alt="">Clear history</button>
   </div>
  </section>
 
@@ -65,11 +74,23 @@
    <div class="num">02</div>
    <h2><img class="ic" src="icons/files.svg" alt="">Outputs</h2>
    <p>Every logged script, saved in <b>Outputs/</b>. Tap one to open it.</p>
+   <p id="filesStats"></p>
+   <div class="tools">
+    <div class="searchbox"><img class="ic" src="icons/search.svg" alt="">
+     <input id="filesSearch" placeholder="Search outputs" spellcheck="false"></div>
+    <select id="filesSort" aria-label="Sort outputs">
+     <option value="new">Newest</option><option value="old">Oldest</option>
+     <option value="name">Name</option><option value="size">Largest</option></select>
+   </div>
    <div id="filesList"><div class="empty">
     <img class="ic" src="icons/files.svg" alt=""><br>
     No outputs yet.<br>Log a script and it will show up here.</div></div>
-   <button class="ghost" id="refreshFiles" style="width:100%;margin-top:14px;padding:13px;justify-content:center">
-    <img class="ic" src="icons/refresh.svg" alt="">Refresh</button>
+   <div class="tools" style="margin-top:14px">
+    <button class="ghost" id="refreshFiles" style="flex:1;padding:13px;justify-content:center">
+     <img class="ic" src="icons/refresh.svg" alt="">Refresh</button>
+    <button class="ghost" id="exportAll" style="flex:1;padding:13px;justify-content:center">
+     <img class="ic" src="icons/download.svg" alt="">Export all</button>
+   </div>
   </div>
  </section>
 
@@ -77,15 +98,15 @@
   <div class="card">
    <div class="num">03</div>
    <h2><img class="ic" src="icons/updates.svg" alt="">Updates</h2>
-   <p id="updateText">You are on <b>v1.11.0</b> — black and white logo, simple loading spinner.</p>
+   <p id="updateText">You are on <b>v1.12.0</b> — run history, output search, stats, share and shortcuts.</p>
    <button class="primary" id="checkUpdate"><img class="ic" src="icons/refresh.svg" alt=""><span>Check for updates</span></button>
    <div class="status" id="updateStatus"></div>
   </div>
   <div class="card"><h2>What's new</h2>
-   <p>Black and white Astral logo on Windows and Android.<br>
-   Simple loading spinner when the app opens.<br>
-   Top header removed for a cleaner interface.<br>
-   Pure black design, Inter typeface, real icon images.</p></div>
+   <p>Run history with one-tap re-run.<br>
+   Search, sort and export all outputs.<br>
+   Live stats: runs, success rate, total size.<br>
+   Share results, keyboard shortcuts, light theme.</p></div>
  </section>
 
  <section class="pane" id="pane-settings">
@@ -106,6 +127,16 @@
    <div class="set-row"><div><b>Explore callbacks</b>
      <small>Also invoke registered callbacks in isolation.</small></div>
     <label class="switch"><input type="checkbox" id="setExploreCb"><span class="slider"></span></label></div>
+   <div class="set-row"><div><b>Light theme</b>
+     <small>White interface instead of pure black.</small></div>
+    <label class="switch"><input type="checkbox" id="setTheme"><span class="slider"></span></label></div>
+  </div>
+  <div class="card">
+   <h2><img class="ic" src="icons/keyboard.svg" alt="">Shortcuts</h2>
+   <div class="row">Log script<span class="when">Ctrl + Enter</span></div>
+   <div class="row">Switch tab<span class="when">Ctrl + 1..5</span></div>
+   <div class="row">Search outputs<span class="when">Ctrl + K</span></div>
+   <div class="row">Copy result<span class="when">Ctrl + Shift + C</span></div>
   </div>
  </section>
 
@@ -126,7 +157,7 @@
     <span class="lft"><img class="ic" src="icons/code.svg" alt=""><b>GitHub — z-7z/Astral-Logger</b></span>
     <span><img class="ic" src="icons/chevron.svg" alt=""></span></a>
    <div class="linkrow"><span class="lft"><img class="ic" src="icons/updates.svg" alt=""><b>Version</b></span>
-    <span>v1.11.0</span></div>
+    <span>v1.12.0</span></div>
   </div>
  </section>
 </div>

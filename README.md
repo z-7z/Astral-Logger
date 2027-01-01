@@ -23,7 +23,10 @@ Two ways to run it, same engine either way:
   big dark rounded cards, huge thin numerals) with a professional loading
   screen and the Astral app icon, plus
   Settings, Files, Logger, Updates and About Us tabs; Code / Link / File input, a browsable
-  Outputs list, reconstructed source with line numbers, copy/save.
+  Outputs list with search/sort/export-all, reconstructed source with line
+  numbers, copy/save/share, run history with one-tap re-run, live stats
+  (runs, success rate, sizes), keyboard shortcuts (Ctrl+Enter to log,
+  Ctrl+1..5 tabs, Ctrl+K search) and an optional light theme.
 - **CLI** — the terminal tool documented below.
 
 Downloads are built by GitHub Actions on every push to `main` and
