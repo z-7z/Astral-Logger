@@ -176,35 +176,7 @@ function wrapInvocation({ command, args = [], cwd, engineDir = null, extraRoBind
  * read-only), or throws SANDBOX_UNAVAILABLE -- fail closed, no plain fork.
  */
 let forkProbeCache = null;
-function forkIsolation({ scriptDir, execArgv = [], extraRoBinds = [], setEnv = {}, termux = false } = {}, plan = sandboxPlan()) {
-  // Termux mode (explicit operator choice via the CLI): bubblewrap does
-  // not exist there, so the legacy child runs under Node's permission
-  // model plus the network guard instead -- weaker than bubblewrap and
-  // labelled as such, still fail-closed when unavailable. Reads are
-  // limited to the engine directories the bubblewrap path would bind
-  // read-only: the script dir, the caller's extra binds, and every
-  // ancestor node_modules. Writes, child processes, addons, WASI, the
-  // inspector and the network are not granted.
-  if (termux === true) {
-    const candidates = [
-      path.join(__dirname, '..', '..', 'Env', 'termux-isolation.js'),
-      path.join(process.env.TOOLS_ROOT || path.join(__dirname, '..', '..', 'tools'), 'Env', 'termux-isolation.js'),
-      '/app/tools/Env/termux-isolation.js',
-    ];
-    const target = candidates.find((candidate) => fs.existsSync(candidate));
-    if (!target) {
-      throw Object.assign(new Error('Termux isolation module (Env/termux-isolation.js) is unavailable on this host'),
-        { code: 'SANDBOX_UNAVAILABLE' });
-    }
-    const readDirs = [scriptDir, path.dirname(target), ...(extraRoBinds || [])];
-    let dir = scriptDir ? path.resolve(scriptDir) : null;
-    while (dir && dir !== path.dirname(dir)) {
-      readDirs.push(path.join(dir, 'node_modules'));
-      dir = path.dirname(dir);
-    }
-    readDirs.push('/app/node_modules');
-    return require(target).termuxForkOptions({ readDirs, extraExecArgv: execArgv });
-  }
+function forkIsolation({ scriptDir, execArgv = [], extraRoBinds = [], setEnv = {} } = {}, plan = sandboxPlan()) {
   if (plan.mode !== 'bwrap' || !plan.binary) {
     throw Object.assign(new Error('bubblewrap sandbox is unavailable on this host'),
       { code: 'SANDBOX_UNAVAILABLE' });
