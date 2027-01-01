@@ -1,33 +1,30 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0716">
+<meta name="theme-color" content="#000000">
 <title>Astral Logger</title>
 <link rel="stylesheet" href="style.css">
 </head><body>
-<div class="aurora" aria-hidden="true">
-  <div class="blob a"></div><div class="blob b"></div><div class="blob c"></div>
-  <div class="stars"></div>
-</div>
-
 <div class="wrap">
- <header class="glass">
-  <div class="mark"><svg class="ic"><use href="#i-logo"/></svg></div>
-  <div class="head-text">
-   <h1>Astral Logger</h1>
-   <p>Simulated environment in, real source out.</p>
-  </div>
-  <div class="head-pill"><span class="ready-dot"></span><span id="verBadge">v1.7.0</span></div>
- </header>
+ <div class="topbar">
+  <div class="side">&#10005;</div>
+  <div class="capsule"><span class="dot"></span>Astral Logger <small id="verBadge">v1.8.0</small></div>
+  <div class="side right">&#9776;</div>
+ </div>
 
- <div class="status-strip glass" aria-label="Engine status">
-  <div class="stat"><svg class="ic"><use href="#i-shield"/></svg><b>Isolated</b><small>every run sandboxed</small></div>
-  <div class="stat"><svg class="ic"><use href="#i-bolt"/></svg><b id="statOutputs">0 outputs</b><small>saved in Outputs/</small></div>
-  <div class="stat"><svg class="ic"><use href="#i-logger"/></svg><b>Luau</b><small>Roblox + executor APIs</small></div>
+ <div class="card">
+  <div class="day">
+   <div class="num on" id="statNum">01</div>
+   <div class="rows">
+    <div class="row"><span class="c-green"><svg class="ic"><use href="#i-shield"/></svg></span>Isolated<span class="when">sandboxed</span></div>
+    <div class="row"><span class="c-orange"><svg class="ic"><use href="#i-bolt"/></svg></span><span id="statOutputs">0 outputs</span><span class="when">Outputs/</span></div>
+    <div class="row"><span class="c-teal"><svg class="ic"><use href="#i-logger"/></svg></span>Luau<span class="when">Roblox APIs</span></div>
+   </div>
+  </div>
  </div>
 
  <section class="pane active" id="pane-logger">
-  <div class="card glass">
+  <div class="card">
    <div class="seg" id="modeSeg">
     <div class="thumb"></div>
     <button class="active" data-mode="code"><svg class="ic"><use href="#i-code"/></svg>Code</button>
@@ -47,7 +44,7 @@
    <div class="status" id="status">Ready.</div>
   </div>
 
-  <div class="card glass" id="outCard">
+  <div class="card" id="outCard">
    <div class="out-head">
     <div class="filechip"><div class="file-ic"><svg class="ic"><use href="#i-code"/></svg></div>
      <div style="min-width:0"><div class="out-name" id="outName">Output</div>
@@ -65,7 +62,8 @@
  </section>
 
  <section class="pane" id="pane-files">
-  <div class="card glass">
+  <div class="card">
+   <div class="num">02</div>
    <h2><svg class="ic"><use href="#i-files"/></svg>Outputs</h2>
    <p>Every logged script, saved in <b>Outputs/</b>. Tap one to open it.</p>
    <div id="filesList"><div class="empty">
@@ -77,21 +75,23 @@
  </section>
 
  <section class="pane" id="pane-updates">
-  <div class="card glass">
+  <div class="card">
+   <div class="num">03</div>
    <h2><svg class="ic"><use href="#i-updates"/></svg>Updates</h2>
-   <p id="updateText">You are on <b>v1.7.0</b> — Liquid Glass interface with a custom icon set.</p>
+   <p id="updateText">You are on <b>v1.8.0</b> — Pure black interface, custom icon set.</p>
    <button class="primary" id="checkUpdate"><svg class="ic"><use href="#i-refresh"/></svg><span>Check for updates</span></button>
    <div class="status" id="updateStatus"></div>
   </div>
-  <div class="card glass"><h2>What's new</h2>
-   <p>• Liquid Glass redesign: translucent glass over a living aurora, floating tab bar.<br>
-   • Custom Astral icon set, drawn for this app — star-and-orbit motif throughout.<br>
-   • Compact glass header with live engine status instead of the old hero block.<br>
+  <div class="card"><h2>What's new</h2>
+   <p>• Pure black redesign: big dark rounded cards, huge thin numerals, white capsule.<br>
+   • Small rows with tiny colored icons, no glass and no aurora.<br>
+   • Custom Astral icon set, drawn for this app.<br>
    • Interface split into clean HTML, CSS and JS files.</p></div>
  </section>
 
  <section class="pane" id="pane-settings">
-  <div class="card glass">
+  <div class="card">
+   <div class="num">04</div>
    <h2><svg class="ic"><use href="#i-settings"/></svg>Settings</h2>
    <p>Saved on this device and used for every run.</p>
    <div class="set-row"><div><b>Executor identity</b>
@@ -111,14 +111,15 @@
  </section>
 
  <section class="pane" id="pane-about">
-  <div class="card glass">
+  <div class="card">
+   <div class="num">05</div>
    <h2><svg class="ic"><use href="#i-about"/></svg>About Us</h2>
    <p><b>Astral Logger</b> is the #1 free LuaU environment logger. It simulates a
     Roblox/executor environment, records what a script actually does, and reconstructs
     readable source from the observed behaviour — nothing invented, only what was seen.</p>
    <p>Available as a Windows app, an Android app, and a CLI for Termux and Linux.</p>
   </div>
-  <div class="card glass">
+  <div class="card">
    <a class="linkrow" href="https://discord.gg/astrl" target="_blank" rel="noopener">
     <span class="lft"><svg class="ic"><use href="#i-logo"/></svg><b>Discord — discord.gg/astrl</b></span>
     <span><svg class="ic"><use href="#i-chevron"/></svg></span></a>
@@ -126,7 +127,7 @@
     <span class="lft"><svg class="ic"><use href="#i-code"/></svg><b>GitHub — z-7z/Astral-Logger</b></span>
     <span><svg class="ic"><use href="#i-chevron"/></svg></span></a>
    <div class="linkrow"><span class="lft"><svg class="ic"><use href="#i-updates"/></svg><b>Version</b></span>
-    <span>v1.7.0</span></div>
+    <span>v1.8.0</span></div>
   </div>
  </section>
 </div>

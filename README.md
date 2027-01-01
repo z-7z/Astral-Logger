@@ -19,8 +19,8 @@ for the step-by-step install.
 
 Two ways to run it, same engine either way:
 
-- **GUI** — a Liquid Glass app interface (custom Astral icon set,
-  translucent glass over an aurora background, floating tab bar) with
+- **GUI** — a pure black app interface (custom Astral icon set,
+  big dark rounded cards, huge thin numerals, white capsule) with
   Settings, Files, Logger, Updates and About Us tabs; Code / Link / File input, a browsable
   Outputs list, reconstructed source with line numbers, copy/save.
 - **CLI** — the terminal tool documented below.

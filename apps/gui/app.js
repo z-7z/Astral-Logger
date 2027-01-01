@@ -258,12 +258,12 @@ $('checkUpdate').addEventListener('click', function () {
     .then(function (r) { if (!r.ok) throw new Error('no release yet'); return r.json(); })
     .then(function (r) {
       el.innerHTML = 'Latest release: <b>' + esc(r.tag_name || '') + '</b> — '
-        + '<a style="color:#e9d5ff" href="' + esc(r.html_url || '#')
+        + '<a style="color:#fff" href="' + esc(r.html_url || '#')
         + '" target="_blank" rel="noopener">open</a>';
     })
     .catch(function () {
       el.innerHTML = 'No published release found. Latest code: '
-        + '<a style="color:#e9d5ff" href="https://github.com/z-7z/Astral-Logger" '
+        + '<a style="color:#fff" href="https://github.com/z-7z/Astral-Logger" '
         + 'target="_blank" rel="noopener">github.com/z-7z/Astral-Logger</a>';
     });
 });
@@ -271,4 +271,4 @@ $('checkUpdate').addEventListener('click', function () {
 /* ---- boot ---- */
 moveTabThumb();
 loadFiles(true);
-if (window.AstralAndroid) $('verBadge').textContent = 'v1.7.0 · Android';
+if (window.AstralAndroid) $('verBadge').textContent = 'v1.8.0 · Android';
