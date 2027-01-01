@@ -128,10 +128,19 @@ function startGuiServer({ rootDir, execPath = process.execPath, cwd = process.cw
     '/index.html': ['index.html', 'text/html; charset=utf-8'],
     '/style.css': ['style.css', 'text/css; charset=utf-8'],
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
-    '/icons.js': ['icons.js', 'text/javascript; charset=utf-8'],
+    '/fonts.css': ['fonts.css', 'text/css; charset=utf-8'],
   };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
+    const asset = /^\/(icons\/[a-z0-9-]+\.svg)$/.exec(url.pathname);
+    if (req.method === 'GET' && asset) {
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml',
+        'Cache-Control': 'no-store',
+      });
+      res.end(fs.readFileSync(path.join(guiDir, asset[1])));
+      return;
+    }
     if (req.method === 'GET' && staticFiles[url.pathname]) {
       const [file, type] = staticFiles[url.pathname];
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });

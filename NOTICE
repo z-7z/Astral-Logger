@@ -23,3 +23,11 @@ API data (Env/api-data/)
   Roblox API surface data (classes, enums, events, functions, properties,
   types) used to model the simulated environment, with its generator kept
   beside it.
+
+GUI typeface and icons (apps/gui/fonts/, apps/gui/icons/)
+  - Inter typeface, Copyright 2020 The Inter Project Authors
+    (https://github.com/rsms/inter), SIL Open Font License 1.1;
+    full text in apps/gui/fonts/LICENSE-inter.txt.
+  - Icon images rendered from Lucide icons
+    (https://lucide.dev), ISC License, Copyright (c) Lucide Icons
+    and Contributors; full text in apps/gui/icons/LICENSE-lucide.txt.

@@ -16,7 +16,7 @@ function setStatus(t, e) {
   el.textContent = t;
   el.className = 'status' + (e ? ' err' : '');
 }
-function icon(name) { return '<svg class="ic"><use href="#i-' + name + '"/></svg>'; }
+function icon(name) { return '<img class="ic" src="icons/' + name + '.svg" alt="">'; }
 
 /* ---- tabs: sliding glass thumb ---- */
 var tabButtons = Array.prototype.slice.call(document.querySelectorAll('#tabBar button'));
@@ -204,12 +204,12 @@ function renderFiles(files) {
   }
   box.innerHTML = files.map(function (f) {
     return '<div class="file-row" data-name="' + esc(f.name) + '">'
-      + '<div class="file-ic">' + icon('file') + '</div>'
+      + '<div class="file-ic">' + icon('filecode-teal') + '</div>'
       + '<div class="grow"><div class="out-name">' + esc(f.name) + '</div>'
       + '<div class="out-meta">' + kb(f.size || 0)
       + (f.modified ? ' · ' + new Date(f.modified).toLocaleString() : '') + '</div></div>'
       + '<button class="iconbtn" data-del="' + esc(f.name) + '" title="Delete">'
-      + icon('trash') + '</button></div>';
+      + icon('trash-red') + '</button></div>';
   }).join('');
   box.querySelectorAll('.file-row').forEach(function (row) {
     row.addEventListener('click', function (ev) {
@@ -271,4 +271,4 @@ $('checkUpdate').addEventListener('click', function () {
 /* ---- boot ---- */
 moveTabThumb();
 loadFiles(true);
-if (window.AstralAndroid) $('verBadge').textContent = 'v1.8.0 · Android';
+if (window.AstralAndroid) $('verBadge').textContent = 'v1.9.0 · Android';

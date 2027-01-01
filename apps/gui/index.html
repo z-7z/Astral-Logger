@@ -3,22 +3,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Astral Logger</title>
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <div class="wrap">
  <div class="topbar">
-  <div class="side">&#10005;</div>
-  <div class="capsule"><span class="dot"></span>Astral Logger <small id="verBadge">v1.8.0</small></div>
-  <div class="side right">&#9776;</div>
+  <div class="side"><img class="ic" src="icons/x.svg" alt=""></div>
+  <div class="capsule"><span class="dot"></span>Astral Logger <small id="verBadge">v1.9.0</small></div>
+  <div class="side right"><img class="ic" src="icons/menu.svg" alt=""></div>
  </div>
 
  <div class="card">
   <div class="day">
    <div class="num on" id="statNum">01</div>
    <div class="rows">
-    <div class="row"><span class="c-green"><svg class="ic"><use href="#i-shield"/></svg></span>Isolated<span class="when">sandboxed</span></div>
-    <div class="row"><span class="c-orange"><svg class="ic"><use href="#i-bolt"/></svg></span><span id="statOutputs">0 outputs</span><span class="when">Outputs/</span></div>
-    <div class="row"><span class="c-teal"><svg class="ic"><use href="#i-logger"/></svg></span>Luau<span class="when">Roblox APIs</span></div>
+    <div class="row"><img class="ic" src="icons/shield-green.svg" alt="">Isolated<span class="when">sandboxed</span></div>
+    <div class="row"><img class="ic" src="icons/bolt-orange.svg" alt=""><span id="statOutputs">0 outputs</span><span class="when">Outputs/</span></div>
+    <div class="row"><img class="ic" src="icons/logger-teal.svg" alt="">Luau<span class="when">Roblox APIs</span></div>
    </div>
   </div>
  </div>
@@ -27,9 +28,9 @@
   <div class="card">
    <div class="seg" id="modeSeg">
     <div class="thumb"></div>
-    <button class="active" data-mode="code"><svg class="ic"><use href="#i-code"/></svg>Code</button>
-    <button data-mode="link"><svg class="ic"><use href="#i-link"/></svg>Link</button>
-    <button data-mode="file"><svg class="ic"><use href="#i-file"/></svg>File</button>
+    <button class="active" data-mode="code"><img class="ic" src="icons/code.svg" alt="">Code</button>
+    <button data-mode="link"><img class="ic" src="icons/link.svg" alt="">Link</button>
+    <button data-mode="file"><img class="ic" src="icons/file.svg" alt="">File</button>
    </div>
    <div id="in-code"><label for="codeInput">Luau script</label>
     <textarea id="codeInput" spellcheck="false" placeholder='print("Hello")'></textarea></div>
@@ -37,25 +38,25 @@
     <input id="linkInput" spellcheck="false" placeholder="https://pastefy.app/xxxx"></div>
    <div id="in-file" class="hidden"><label>Script file (.lua / .luau / .txt)</label>
     <button class="ghost" id="pickFile" style="width:100%;padding:15px;border-radius:20px;justify-content:center">
-     <svg class="ic"><use href="#i-file"/></svg>Choose file</button>
+     <img class="ic" src="icons/file.svg" alt="">Choose file</button>
     <div class="status" id="fileName">No file chosen</div>
     <input type="file" id="fileInput" accept=".lua,.luau,.txt" class="hidden"></div>
-   <button class="primary" id="runBtn"><svg class="ic"><use href="#i-play"/></svg><span>Log script</span></button>
+   <button class="primary" id="runBtn"><img class="ic" src="icons/play.svg" alt=""><span>Log script</span></button>
    <div class="status" id="status">Ready.</div>
   </div>
 
   <div class="card" id="outCard">
    <div class="out-head">
-    <div class="filechip"><div class="file-ic"><svg class="ic"><use href="#i-code"/></svg></div>
+    <div class="filechip"><div class="file-ic"><img class="ic" src="icons/filecode-teal.svg" alt=""></div>
      <div style="min-width:0"><div class="out-name" id="outName">Output</div>
       <div class="out-meta" id="outMeta">Nothing logged yet — result saves to Outputs/</div></div></div>
     <div class="actions">
-     <button class="ghost" id="copyBtn" disabled><svg class="ic"><use href="#i-copy"/></svg>Copy</button>
-     <button class="ghost" id="saveBtn" disabled><svg class="ic"><use href="#i-save"/></svg>Save</button>
+     <button class="ghost" id="copyBtn" disabled><img class="ic" src="icons/copy.svg" alt="">Copy</button>
+     <button class="ghost" id="saveBtn" disabled><img class="ic" src="icons/save.svg" alt="">Save</button>
     </div>
    </div>
    <div class="codebox" id="codeBox"><div class="empty">
-    <svg class="ic"><use href="#i-logo"/></svg><br>
+    <img class="ic" src="icons/logo.svg" alt=""><br>
     Your reconstructed source will appear here,<br>clean and ready to copy.</div></div>
    <details id="logBox" class="hidden"><summary>Run log</summary><pre class="log" id="runLog"></pre></details>
   </div>
@@ -64,35 +65,35 @@
  <section class="pane" id="pane-files">
   <div class="card">
    <div class="num">02</div>
-   <h2><svg class="ic"><use href="#i-files"/></svg>Outputs</h2>
+   <h2><img class="ic" src="icons/files.svg" alt="">Outputs</h2>
    <p>Every logged script, saved in <b>Outputs/</b>. Tap one to open it.</p>
    <div id="filesList"><div class="empty">
-    <svg class="ic"><use href="#i-files"/></svg><br>
+    <img class="ic" src="icons/files.svg" alt=""><br>
     No outputs yet.<br>Log a script and it will show up here.</div></div>
    <button class="ghost" id="refreshFiles" style="width:100%;margin-top:14px;padding:13px;justify-content:center">
-    <svg class="ic"><use href="#i-refresh"/></svg>Refresh</button>
+    <img class="ic" src="icons/refresh.svg" alt="">Refresh</button>
   </div>
  </section>
 
  <section class="pane" id="pane-updates">
   <div class="card">
    <div class="num">03</div>
-   <h2><svg class="ic"><use href="#i-updates"/></svg>Updates</h2>
-   <p id="updateText">You are on <b>v1.8.0</b> — Pure black interface, custom icon set.</p>
-   <button class="primary" id="checkUpdate"><svg class="ic"><use href="#i-refresh"/></svg><span>Check for updates</span></button>
+   <h2><img class="ic" src="icons/updates.svg" alt="">Updates</h2>
+   <p id="updateText">You are on <b>v1.9.0</b> — Pure black interface, Inter typeface, real icon images.</p>
+   <button class="primary" id="checkUpdate"><img class="ic" src="icons/refresh.svg" alt=""><span>Check for updates</span></button>
    <div class="status" id="updateStatus"></div>
   </div>
   <div class="card"><h2>What's new</h2>
-   <p>• Pure black redesign: big dark rounded cards, huge thin numerals, white capsule.<br>
-   • Small rows with tiny colored icons, no glass and no aurora.<br>
-   • Custom Astral icon set, drawn for this app.<br>
-   • Interface split into clean HTML, CSS and JS files.</p></div>
+   <p>Pure black redesign: big dark rounded cards, huge thin numerals, white capsule.<br>
+   Inter typeface throughout, downloaded and bundled with the app.<br>
+   Real icon images (Lucide, ISC) instead of symbols or emoji.<br>
+   Interface split into clean HTML, CSS and JS files.</p></div>
  </section>
 
  <section class="pane" id="pane-settings">
   <div class="card">
    <div class="num">04</div>
-   <h2><svg class="ic"><use href="#i-settings"/></svg>Settings</h2>
+   <h2><img class="ic" src="icons/settings.svg" alt="">Settings</h2>
    <p>Saved on this device and used for every run.</p>
    <div class="set-row"><div><b>Executor identity</b>
      <small>What the simulated environment reports itself as.</small></div>
@@ -113,7 +114,7 @@
  <section class="pane" id="pane-about">
   <div class="card">
    <div class="num">05</div>
-   <h2><svg class="ic"><use href="#i-about"/></svg>About Us</h2>
+   <h2><img class="ic" src="icons/about.svg" alt="">About Us</h2>
    <p><b>Astral Logger</b> is the #1 free LuaU environment logger. It simulates a
     Roblox/executor environment, records what a script actually does, and reconstructs
     readable source from the observed behaviour — nothing invented, only what was seen.</p>
@@ -121,26 +122,25 @@
   </div>
   <div class="card">
    <a class="linkrow" href="https://discord.gg/astrl" target="_blank" rel="noopener">
-    <span class="lft"><svg class="ic"><use href="#i-logo"/></svg><b>Discord — discord.gg/astrl</b></span>
-    <span><svg class="ic"><use href="#i-chevron"/></svg></span></a>
+    <span class="lft"><img class="ic" src="icons/discord.svg" alt=""><b>Discord — discord.gg/astrl</b></span>
+    <span><img class="ic" src="icons/chevron.svg" alt=""></span></a>
    <a class="linkrow" href="https://github.com/z-7z/Astral-Logger" target="_blank" rel="noopener">
-    <span class="lft"><svg class="ic"><use href="#i-code"/></svg><b>GitHub — z-7z/Astral-Logger</b></span>
-    <span><svg class="ic"><use href="#i-chevron"/></svg></span></a>
-   <div class="linkrow"><span class="lft"><svg class="ic"><use href="#i-updates"/></svg><b>Version</b></span>
-    <span>v1.8.0</span></div>
+    <span class="lft"><img class="ic" src="icons/code.svg" alt=""><b>GitHub — z-7z/Astral-Logger</b></span>
+    <span><img class="ic" src="icons/chevron.svg" alt=""></span></a>
+   <div class="linkrow"><span class="lft"><img class="ic" src="icons/updates.svg" alt=""><b>Version</b></span>
+    <span>v1.9.0</span></div>
   </div>
  </section>
 </div>
 
 <nav id="tabBar">
  <div class="thumb"></div>
- <button data-tab="settings"><svg class="ic"><use href="#i-settings"/></svg>Settings</button>
- <button data-tab="files"><svg class="ic"><use href="#i-files"/></svg>Files</button>
- <button data-tab="logger" class="active"><svg class="ic"><use href="#i-logger"/></svg>Logger</button>
- <button data-tab="updates"><svg class="ic"><use href="#i-updates"/></svg>Updates</button>
- <button data-tab="about"><svg class="ic"><use href="#i-about"/></svg>About Us</button>
+ <button data-tab="settings"><img class="ic" src="icons/settings.svg" alt="">Settings</button>
+ <button data-tab="files"><img class="ic" src="icons/files.svg" alt="">Files</button>
+ <button data-tab="logger" class="active"><img class="ic" src="icons/logger.svg" alt="">Logger</button>
+ <button data-tab="updates"><img class="ic" src="icons/updates.svg" alt="">Updates</button>
+ <button data-tab="about"><img class="ic" src="icons/about.svg" alt="">About Us</button>
 </nav>
 
-<script src="icons.js"></script>
 <script src="app.js"></script>
 </body></html>

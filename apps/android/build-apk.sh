@@ -35,7 +35,8 @@ trap 'rm -rf "$WORK"' EXIT
 echo "payload + gui assets"
 mkdir -p "$WORK/assets/gui"
 node "$ROOT/apps/shared/pack-payload.js" "$WORK/assets/payload.zip"
-cp "$ROOT/apps/gui/index.html" "$ROOT/apps/gui/style.css" "$ROOT/apps/gui/app.js" "$ROOT/apps/gui/icons.js" "$WORK/assets/gui/"
+cp "$ROOT/apps/gui/index.html" "$ROOT/apps/gui/style.css" "$ROOT/apps/gui/fonts.css" "$ROOT/apps/gui/app.js" "$WORK/assets/gui/"
+cp -r "$ROOT/apps/gui/icons" "$ROOT/apps/gui/fonts" "$WORK/assets/gui/"
 
 echo "icon + resources"
 python3 make-icon.py "$WORK/res"
