@@ -27,7 +27,7 @@ for the step-by-step install.
   registered callbacks and events in isolated rounds, repairs recoverable
   runtime errors, and reconstructs source from the trace
   (`Env/trace-reconstruct.js`) with semantic names instead of register noise.
-- `DiscordBot/src/dumper.js` is the bounded runner used by both the CLI and
+- `Core/src/dumper.js` is the bounded runner used by both the CLI and
   the Astral Discord bot. On Linux, execution happens in a disposable child
   process inside a fail-closed bubblewrap sandbox: no network, cleared
   environment, private `/proc`, fresh `/tmp`, hard timeout. If isolation
@@ -36,7 +36,7 @@ for the step-by-step install.
   disposable child process under Node's permission model plus a network
   guard instead (see [Isolation and safety](#isolation-and-safety)).
 - Credentials that reach the trace are scrubbed from the output
-  (`Env/credential-scrub.js`, `DiscordBot/src/credential-scrub.js`).
+  (`Env/credential-scrub.js`, `Core/src/credential-scrub.js`).
 - `Env/Kolenv.lua` / `Env/ArenaEnv.lua` are the legacy standalone Lua
   loggers, kept for direct use with a plain Lua interpreter.
 
@@ -77,7 +77,7 @@ flag is needed. `--termux` forces Termux isolation on any host, and
 ### Logging a script on Termux
 
 ```sh
-# A file, reconstructed source to stdout
+# A file: result saved automatically to Outputs/script.lua
 node Env/run.js script.lua
 
 # A file, reconstructed source written to out.luau
@@ -104,19 +104,25 @@ node Env/run.js script.lua out.luau --legacy
 are refused (SSRF guard, redirects re-checked the same way), the download
 is capped at 4 MiB and 15 seconds, and the fetched script still runs
 inside the same isolation with no network. A file, `--url`, `--code` and
-stdin are interchangeable inputs; the optional second argument (or
-`--output`) is where the reconstructed source is written.
+stdin are interchangeable inputs. By default the reconstructed source
+is saved automatically under `Outputs/` in the current directory --
+`Outputs/<input-name>.lua` for a file or link, and a slug of the code
+for `--code`/stdin, so `print("Hello")` saves `Outputs/printhello.lua`.
+The optional second argument (or `--output`) overrides that path, and
+`--stdout` prints the source instead of saving it. On a real terminal
+the screen is cleared first (`clear`) so only the tool's interface
+stays visible; `--no-clear` keeps the scrollback.
 
 The interface adapts to your screen width: on a narrow Termux portrait
 display the banner scales down and every status/help line wraps to fit,
 instead of breaking mid-word. Rotate the phone or shrink the Termux font
 for the full-size banner.
 
-The banner and status lines go to stderr; stdout is only the reconstructed
-source, so piping works cleanly:
+The banner and status lines go to stderr. To pipe the source instead
+of saving it under `Outputs/`:
 
 ```sh
-node Env/run.js script.lua > out.luau
+node Env/run.js script.lua --stdout > out.luau
 ```
 
 ### Termux troubleshooting
@@ -187,7 +193,7 @@ so the boundary is different, and it is **weaker than bubblewrap**:
   at the timeout;
 - a cleared environment (`PATH`/`LANG` only — no host variables or tokens);
 - Node's permission model: filesystem reads only inside the engine
-  directories (`Env/`, `DiscordBot/src/` for the legacy child, and
+  directories (`Env/`, `Core/src/` for the legacy child, and
   `node_modules`); no writes, no child processes, no native addons, no
   WASI, no inspector;
 - a preloaded network guard (`Env/termux-guard.js`): `net`, `dns`, `http`,
@@ -215,10 +221,10 @@ sample can never select its own isolation mode.
   `Env/run.js` is the CLI; `Env/url-input.js` is the guarded `--url`
   fetch; `Env/termux-isolation.js` and
   `Env/termux-guard.js` are the Termux boundary.
-- `DiscordBot/src/` — the bounded runner (`dumper.js`), sandbox
+- `Core/src/` — the bounded runner (`dumper.js`), sandbox
   (`sandbox.js`), legacy child (`dumper-child.js`), and credential
   scrubbing shared with the Astral bot.
-- `DiscordBot/test/` — runner, sandbox, corpus, credential-scrub, and
+- `Core/test/` — runner, sandbox, corpus, credential-scrub, and
   Termux/CLI tests.
 
 ## Tests

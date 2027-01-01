@@ -40,7 +40,7 @@ function loadLoopGuard() {
 }
 
 function findLuau() {
-  const search = [__dirname, process.cwd(), path.resolve(__dirname, '..', 'DiscordBot'), '/app'];
+  const search = [__dirname, process.cwd(), path.resolve(__dirname, '..', 'Core'), '/app'];
   try { return require.resolve('luau-web', { paths: search }); }
   catch (cause) {
     throw Object.assign(new Error('Arena Env Luau runtime (luau-web) is not installed.'), { code: 'DUMPER_UNAVAILABLE', cause });
@@ -78,7 +78,7 @@ let isolationProbeCache = null;
 // permitted"), which used to disable the Logger sandbox entirely there:
 // auto mode fell back to the weaker stripped-environment child and
 // required mode failed every job. An empty tmpfs /proc is the documented
-// retry (see DiscordBot/src/process-runner.js): same --unshare-all (no
+// retry (see Core/src/process-runner.js): same --unshare-all (no
 // network), same read-only binds, same cleared environment -- only the
 // child's own process table is hidden instead of mounted, which is
 // strictly less exposure. Probe both shapes once and use whichever the
@@ -155,7 +155,7 @@ function luauIsolation(runtimePath, env = process.env, termux = false) {
     if (required) throw Object.assign(new Error('Luau OS sandbox requires an absolute bubblewrap path.'), {code:'DUMPER_SANDBOX_UNAVAILABLE'});
     return null;
   }
-  // Module root differs by layout: source checkout keeps DiscordBot/
+  // Module root differs by layout: source checkout keeps Core/
   // node_modules beside Env/, but the Docker image ships Env at
   // /app/tools/Env with dependencies at /app/node_modules. Hard-coding the
   // checkout path made required mode refuse every Logger job in production
@@ -172,7 +172,7 @@ function luauIsolation(runtimePath, env = process.env, termux = false) {
   const nmIndex = parts.lastIndexOf('node_modules');
   if (nmIndex > 0) candidates.push(parts.slice(0, nmIndex + 1).join(path.sep) || path.sep);
   candidates.push(
-    path.join(__dirname, '..', 'DiscordBot', 'node_modules'),
+    path.join(__dirname, '..', 'Core', 'node_modules'),
     path.join(__dirname, '..', '..', 'node_modules'),
     '/app/node_modules',
   );

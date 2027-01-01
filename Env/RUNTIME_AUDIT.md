@@ -19,8 +19,8 @@ There is **no Lune dependency** in this repository:
 
 ```sh
 grep -rin "lune" --include=*.json --include=*.js --include=*.md . | grep -v node_modules
-# DiscordBot/src/hostile-source.js, DiscordBot/test/hostile-source.test.js,
-# DiscordBot/test/security-audit.test.js, SECURITY.md — all of them *detect*
+# Core/src/hostile-source.js, Core/test/hostile-source.test.js,
+# Core/test/security-audit.test.js, SECURITY.md — all of them *detect*
 # scripts that `require("fs")` under Lune; none of them require Lune.
 ```
 
@@ -55,7 +55,7 @@ relevant here only as a *target* the hostile screen detects, never as a backend.
 
 Rollback: no dependency change is being made, so there is nothing to roll back.
 If a future bump is needed, the pinned exact versions in
-`DiscordBot/package.json` plus `npm ci` are the rollback.
+`Core/package.json` plus `npm ci` are the rollback.
 
 ## 3. Isolation and limits (already in place)
 
@@ -143,7 +143,7 @@ summary.
 
 ## 7. Tests
 
-`node --test DiscordBot/test/*.test.js` on this commit: **2,022 tests, 1,820 pass,
+`node --test Core/test/*.test.js` on this commit: **2,022 tests, 1,820 pass,
 0 fail, 202 skipped**. Runtime-related files:
 
 | File | Tests | Covers |

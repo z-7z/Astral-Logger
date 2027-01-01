@@ -6,7 +6,7 @@
 // to loadstring, so body events can be attributed to their function.
 // Unsupported or ambiguous syntax is left byte-for-byte unchanged.
 const path = require('node:path');
-const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../DiscordBot'), '/app'];
+const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../Core'), '/app'];
 const MAX_FUNCTIONS = 5000;
 // The parser already built the whole tree before traversal starts, so a
 // low node cap only threw away instrumentation for large minified files;

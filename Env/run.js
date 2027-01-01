@@ -8,9 +8,12 @@
 //     (bold/dim/white/bright-white/grey), never a colour;
 //   - colour is emitted only to a real terminal, and NO_COLOR (any
 //     value) or TERM=dumb turns it off completely;
-//   - the banner and all status/error lines go to stderr, so stdout is
-//     always exactly the reconstructed source when no output file is
-//     given -- piping the CLI never mixes decoration into the result;
+//   - the banner and all status/error lines go to stderr; by default
+//     the reconstructed source is saved under Outputs/<name>.lua in
+//     the current directory (e.g. Outputs/printhello.lua), and
+//     --stdout (or output "-") prints it to stdout instead;
+//   - on a real terminal the screen is cleared first (clear), so only
+//     this run's interface stays visible; --no-clear keeps scrollback;
 //   - input is a file, --url <https link>, --code "text", or stdin
 //     (`-`, or piped stdin with no input argument); output is stdout
 //     or a file. --url is fetched by the CLI itself under an SSRF
@@ -167,7 +170,7 @@ function banner(stream) {
         : paint(color, '90', line)),
     ...wrapText('Environment logger for Luau: runs a script inside a simulated Roblox/executor environment, records what it actually does, and reconstructs readable source from the observed behaviour.', width)
       .map((line) => paint(color, '37', line)),
-    ...wrapText('input: file | --url <https link> | --code "text" | stdin    output: stdout | file    isolation: bubblewrap (Linux) / Termux guard', width)
+    ...wrapText('input: file | --url <https link> | --code "text" | stdin    output: Outputs/<name>.lua (default) | file | --stdout    isolation: bubblewrap (Linux) / Termux guard', width)
       .map((line) => paint(color, '2;90', line)),
     '',
   ];
@@ -200,7 +203,12 @@ function helpText(stream) {
     '  <input.lua>            script file to log ("-" reads stdin;',
     '                         piped stdin is used when no input is given)',
     '  [output.luau]          write reconstructed source to this file',
-    '                         (default: stdout; "-" also means stdout)',
+    '                         (default: Outputs/<name>.lua in the',
+    '                         current directory, e.g. a --code',
+    '                         print("Hello") run saves to',
+    '                         Outputs/printhello.lua; "-" = stdout)',
+    '      --stdout           print the source to stdout instead of',
+    '                         saving it under Outputs/',
     '  --url <https link>     fetch the script from a public https link',
     '                         and log it (https only; private/internal',
     '                         addresses refused; 4 MiB / 15s limits;',
@@ -234,15 +242,17 @@ function helpText(stream) {
     '  -v, --version          print the version',
     '  -q, --quiet            no banner or status lines (warnings stay)',
     '      --no-banner        status lines without the banner',
+    '      --no-clear         do not clear the terminal on start',
+    '                         (default: clear, terminal only)',
     dim('  Colour is greyscale only, terminal-only, and honours NO_COLOR.'),
-    dim('  Banner/status go to stderr; stdout is only the reconstructed source.'),
+    dim('  Banner/status go to stderr; the source is saved under Outputs/.'),
     '',
     head('READING THE OUTPUT'),
     '  [*] / [n/4]   progress steps (input, environment, logging, result)',
     '  [+]           finished; the RESULT box summarises size and time',
     '  [!]           warning or error, with the reason and what to do',
-    dim('  stdout carries only reconstructed source, so piping stays clean;'),
-    dim('  every banner, step and warning line goes to stderr.'),
+    dim('  the result is saved to Outputs/<name>.lua by default; use'),
+    dim('  --stdout to pipe it instead. Status lines go to stderr.'),
     '',
     head('EXAMPLES'),
     '  node Env/run.js script.lua out.luau',
@@ -294,6 +304,8 @@ const FLAG_OPTIONS = new Map([
   ['-q', 'quiet'],
   ['--quiet', 'quiet'],
   ['--no-banner', 'noBanner'],
+  ['--no-clear', 'noClear'],
+  ['--stdout', 'stdout'],
 ]);
 
 function parseArgs(args) {
@@ -331,11 +343,11 @@ function parseArgs(args) {
 
 function loadDumper() {
   const candidates = [
-    path.resolve(__dirname, '../DiscordBot/src/dumper.js'),
+    path.resolve(__dirname, '../Core/src/dumper.js'),
     path.resolve(__dirname, '../../src/dumper.js'),
   ];
   for (const candidate of candidates) if (fs.existsSync(candidate)) return require(candidate);
-  throw new Error('Dumper adapter not found; run from the repository layout (Env/ beside DiscordBot/).');
+  throw new Error('Dumper adapter not found; run from the repository layout (Env/ beside Core/).');
 }
 
 function isTermuxDetected() {
@@ -356,6 +368,30 @@ async function readStdin() {
 
 function formatKb(bytes) {
   return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+// Default output name under Outputs/: the input file/URL basename, or
+// a slug of the source text itself for --code/stdin, so logging
+// print("Hello") saves Outputs/printhello.lua.
+function defaultOutputName({ inputPath, url, source }) {
+  const clean = (name) => String(name || '')
+    .replace(/\.(lua|luau|txt)$/i, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '')
+    .slice(0, 60);
+  if (inputPath && inputPath !== '-') {
+    const name = clean(path.basename(inputPath));
+    if (name) return name;
+  }
+  if (url) {
+    try {
+      const name = clean(path.basename(new URL(url).pathname));
+      if (name) return name;
+    } catch { /* fall through to the source slug */ }
+  }
+  const slug = (String(source).match(/[A-Za-z0-9]+/g) || [])
+    .join('').toLowerCase().slice(0, 40);
+  return slug || 'result';
 }
 
 async function main() {
@@ -395,6 +431,11 @@ async function main() {
       for (const line of wrapText(val, width, '    ')) process.stderr.write(`${value(line)}\n`);
     }
   };
+  // Clear the terminal first so only this run's interface stays on
+  // screen (real terminals only; pipes/tests keep their scrollback).
+  if (process.stderr.isTTY && !opts.quiet && !opts.noClear) {
+    process.stderr.write('\x1b[2J\x1b[H');
+  }
   if (!opts.quiet && !opts.noBanner) process.stderr.write(banner(process.stderr));
 
   // Resolve input: --code, a file, "-" (stdin), or piped stdin.
@@ -424,6 +465,9 @@ async function main() {
     throw new UsageError('no input given; pass a file, --url <https link>, --code "text", or pipe stdin -- see --help');
   }
   if (outputPath === '-') outputPath = null;
+  if (opts.stdout && outputPath) {
+    throw new UsageError('--stdout cannot be combined with an output file');
+  }
 
   const runtime = opts.legacy ? 'legacy' : opts.luau ? 'luau' : undefined;
   if (opts.luau && opts.legacy) throw new UsageError('--luau and --legacy cannot be combined');
@@ -475,6 +519,11 @@ async function main() {
     throw new Error('input exceeds the 4 MiB logger limit');
   }
 
+  if (!outputPath && !opts.stdout) {
+    outputPath = path.join('Outputs',
+      `${defaultOutputName({ inputPath, url: opts.url, source })}.lua`);
+  }
+
   step(1, 'Input', `${inputLabel} (${formatKb(Buffer.byteLength(source, 'utf8'))}, ${source.split('\n').length} lines)`);
   step(2, 'Environment', 'preparing the simulated Roblox/executor world');
   if (termux) {
@@ -497,7 +546,7 @@ async function main() {
   // rule that does not need a verdict: a credential that reaches the trace is
   // removed from it on the way out.
   let scrub = null;
-  try { scrub = require(path.resolve(__dirname, '../DiscordBot/src/credential-scrub')).scrubCredentials; } catch { scrub = null; }
+  try { scrub = require(path.resolve(__dirname, '../Core/src/credential-scrub')).scrubCredentials; } catch { scrub = null; }
 
   const startedAt = Date.now();
   const result = await loadDumper().dumpEnvironment(source, {
@@ -528,14 +577,18 @@ async function main() {
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   const outKb = formatKb(Buffer.byteLength(result.source, 'utf8'));
   const outLines = result.source.split('\n').length;
-  if (outputPath) fs.writeFileSync(outputPath, result.source);
-  else process.stdout.write(result.source.endsWith('\n') ? result.source : result.source + '\n');
+  if (outputPath) {
+    fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
+    fs.writeFileSync(outputPath, result.source);
+  } else {
+    process.stdout.write(result.source.endsWith('\n') ? result.source : result.source + '\n');
+  }
   if (!opts.quiet) {
     const rule = '-'.repeat(Math.min(width, 64));
     process.stderr.write(`${paint(errColor, '90', rule)}\n`);
     step(4, 'Result', 'reconstructed source ready');
     detailLine('status:', 'ok -- behaviour recorded and source reconstructed');
-    detailLine('output:', outputPath ? `${outputPath} (written to file)` : 'stdout (pipe or redirect to save)');
+    detailLine('output:', outputPath ? `${outputPath} (saved)` : 'stdout');
     detailLine('size:', `${outKb}, ${outLines} lines`);
     detailLine('time:', `${elapsed}s`);
     detailLine('note:', 'simulated environment -- only observed behaviour is included');

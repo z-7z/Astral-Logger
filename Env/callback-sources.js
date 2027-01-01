@@ -3,7 +3,7 @@
 // found exactly one function on its definition line. No target rewriting.
 const path = require('node:path');
 const { Worker, isMainThread, workerData, parentPort } = require('node:worker_threads');
-const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../DiscordBot'), '/app'];
+const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../Core'), '/app'];
 function collectCallbackSources(source) {
   try {
     const Parser = require(require.resolve('tree-sitter', { paths: SEARCH }));

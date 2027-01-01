@@ -18,7 +18,7 @@ fetched by the logger.
 
 ## Usage
 
-Install the dependencies in `DiscordBot/` with `npm ci`, then run from the repository root:
+Install the dependencies in `Core/` with `npm ci`, then run from the repository root:
 
 ```sh
 node Env/run.js input.lua
@@ -230,7 +230,7 @@ reproduces the engine's answer instead:
   and it fails by name (`runtime error-1301`) rather than silently.
 
 The guard files themselves are third-party code and are not stored here. See
-`DiscordBot/test/fixtures/anti-tamper/README.md` for the fingerprints, the
+`Core/test/fixtures/anti-tamper/README.md` for the fingerprints, the
 expected behaviour of each suite and the hashes used to run them.
 
 ## Bounded loop guard
@@ -451,10 +451,10 @@ Input is bounded to 4 MiB. Luau output is limited (20,000 events, output bytes, 
 ## Tests
 
 ```sh
-node --test DiscordBot/test/arena-env-luau.test.js DiscordBot/test/env-precision.test.js DiscordBot/test/arena-env-player-regression.test.js DiscordBot/test/arena-env-ui-regression.test.js DiscordBot/test/arena-env-advanced.test.js DiscordBot/test/arena-env-instance-tree.test.js DiscordBot/test/dumper.test.js
+node --test Core/test/arena-env-luau.test.js Core/test/env-precision.test.js Core/test/arena-env-player-regression.test.js Core/test/arena-env-ui-regression.test.js Core/test/arena-env-advanced.test.js Core/test/arena-env-instance-tree.test.js Core/test/dumper.test.js
 ```
 
-The synthetic corpus cases are in `Env/corpus/` and run with `node --test DiscordBot/test/arena-env-corpus.test.js`.
+The synthetic corpus cases are in `Env/corpus/` and run with `node --test Core/test/arena-env-corpus.test.js`.
 
 Set `LUAU_EXECUTABLE` and `LUAU_COMPILE_EXECUTABLE` to include the optional official Luau checks. See [VERIFICATION_AR.md](VERIFICATION_AR.md) for recorded test scope and limitations.
 
@@ -465,5 +465,5 @@ Three user-provided fragments were tested without committing or silently alterin
 Optional tests, using the original files and verifying their hashes:
 
 ```sh
-TAMPER_SAMPLE_DIR=/path/to/uploads node --test DiscordBot/test/arena-env-tamper-samples.test.js
+TAMPER_SAMPLE_DIR=/path/to/uploads node --test Core/test/arena-env-tamper-samples.test.js
 ```

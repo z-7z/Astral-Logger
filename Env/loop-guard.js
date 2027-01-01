@@ -16,7 +16,7 @@
 //     but not instrumented, and that is reported to the caller.
 // It is not a sandbox and does not prove that every loop terminates.
 const path = require('node:path');
-const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../DiscordBot'), '/app'];
+const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../Core'), '/app'];
 // A minified loader easily carries more than a few hundred loops; the old
 // 256 cap left every later loop unguarded, and one unguarded `while true`
 // past the cap lost the whole trace to the wall clock. Insertions are one

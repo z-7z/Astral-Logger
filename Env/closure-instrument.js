@@ -40,7 +40,7 @@
 //     closure carrying the child's constants. Descriptor bytes are capped;
 //     past the cap constants are dropped first, then deeper levels.
 const path = require('node:path');
-const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../DiscordBot'), '/app'];
+const SEARCH = [__dirname, process.cwd(), path.resolve(__dirname, '../Core'), '/app'];
 
 const MAX_FUNCTIONS = 8192;
 const MAX_UPVALUES = 200; // Luau's own upvalue limit

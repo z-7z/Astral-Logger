@@ -12,7 +12,7 @@
 //   2. a cleared environment (PATH/LANG only) -- no host variables, no
 //      tokens, no interpreter hooks ride into the child;
 //   3. Node's permission model: filesystem reads are allowed only inside
-//      the engine directories handed in here (Env/, DiscordBot/src/ for
+//      the engine directories handed in here (Env/, Core/src/ for
 //      the legacy child, and node_modules). Writes, child processes,
 //      native addons, WASI and the inspector are not granted;
 //   4. Env/termux-guard.js preloaded into the child (and inherited by

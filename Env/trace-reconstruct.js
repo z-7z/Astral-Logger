@@ -236,7 +236,7 @@ function foldProbeBlocks(statements, stats) {
 
 function loadLuauValidator() {
   const path = require('node:path');
-  const search = [__dirname, path.resolve(__dirname, '..', 'DiscordBot'), process.cwd(), '/app'];
+  const search = [__dirname, path.resolve(__dirname, '..', 'Core'), process.cwd(), '/app'];
   try {
     const Parser = require(require.resolve('tree-sitter', { paths: search }));
     const Luau = require(require.resolve('tree-sitter-luau', { paths: search }));

@@ -29,11 +29,11 @@ const MIN_LAYER_BYTES = 512;
 
 function loadLuauState() {
   // luau-web is ESM-only, so it is pulled in lazily from CJS callers. It is
-  // installed under DiscordBot/node_modules, and Env/ sits outside that tree, so
+  // installed under Core/node_modules, and Env/ sits outside that tree, so
   // resolve the package path explicitly instead of relying on node's lookup.
   const candidates = ['luau-web'];
   try {
-    const botModules = path.resolve(__dirname, '..', 'DiscordBot', 'node_modules', 'luau-web', 'src', 'index.js');
+    const botModules = path.resolve(__dirname, '..', 'Core', 'node_modules', 'luau-web', 'src', 'index.js');
     if (fs.existsSync(botModules)) candidates.push(`file://${botModules}`);
   } catch {
     // fall through to the bare specifier
