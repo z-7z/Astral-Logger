@@ -1,6 +1,6 @@
 Astral Logger — Copyright and Terms of Use
 
-Copyright (c) 2026 Astral (z-7z). All rights reserved
+Copyright (c) 2026-2027 Astral (z-7z). All rights reserved
 except where a component's own license, kept verbatim inside its directory,
 grants other rights.
 
@@ -24,6 +24,12 @@ STRICT RIGHTS NOTICE — READ BEFORE USE
    them beyond what their owners granted.
 6. The software is provided "as is", without warranty of any kind. The
    owners are not liable for any claim or damage arising from its use.
+
+7. The Astral Logger name, logo, and application icon are Astral (z-7z)
+   branding. The Windows executables and Android APK distributed from
+   this project's releases are builds of this source and carry the same
+   notices; redistributing them, modified or not, must keep every notice
+   and credit and link back to https://github.com/z-7z/Astral-Logger.
 
 Violations of these terms — especially removal of rights or credits — will
 be pursued, including through GitHub DMCA takedown requests.

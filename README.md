@@ -29,6 +29,13 @@ Two ways to run it, same engine either way:
   Ctrl+1..5 tabs, Ctrl+K search) and an optional light theme.
 - **CLI** — the terminal tool documented below.
 
+**Download the programs:**
+[Windows GUI exe](https://github.com/z-7z/Astral-Logger/releases) ·
+[Windows CLI exe](https://github.com/z-7z/Astral-Logger/releases) ·
+[Android APK](https://github.com/z-7z/Astral-Logger/releases) ·
+[All releases](https://github.com/z-7z/Astral-Logger/releases) ·
+[downloads/](downloads/README.md)
+
 Downloads are built by GitHub Actions on every push to `main` and
 attached to releases on version tags. The workflow lives in
 `apps/ci/build-apps.yml` — copy it to `.github/workflows/build-apps.yml`

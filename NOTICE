@@ -31,3 +31,25 @@ GUI typeface and icons (apps/gui/fonts/, apps/gui/icons/)
   - Icon images rendered from Lucide icons
     (https://lucide.dev), ISC License, Copyright (c) Lucide Icons
     and Contributors; full text in apps/gui/icons/LICENSE-lucide.txt.
+
+Applications and downloads (apps/)
+  The Windows GUI/CLI executables and the Android APK are built from this
+  repository's own source (apps/gui, apps/windows, apps/android,
+  apps/shared). The Astral Logger name, logo, and app icon are Astral
+  (z-7z) branding; see LICENSE for the strict rights terms.
+  - Node.js runtime bundled in the executables/APK: Node.js, MIT License,
+    Copyright Node.js contributors (https://nodejs.org).
+  - Android Node build: Termux packages (https://termux.dev), each
+    component under its own license.
+  - CA certificate bundle (Env/cacert.pem): Mozilla CA Certificate
+    Program root store, via the ca-certificates package; certificates
+    remain under their issuers' terms.
+
+Open source announcement
+  This project is published openly at
+  https://github.com/z-7z/Astral-Logger under the strict rights terms in
+  LICENSE: use it, learn from it, and build with it — but keep every
+  copyright notice, credit, and attribution exactly as published, and
+  link back to the original project. Removing rights or credits will be
+  pursued, including through GitHub DMCA takedown requests.
+  Community: https://discord.gg/astrl
