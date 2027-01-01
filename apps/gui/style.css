@@ -214,3 +214,56 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .codebox{scrollbar-width:thin;scrollbar-color:#333 transparent}
 @media(min-width:900px){.wrap{max-width:760px}body{padding-top:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* v1.15 polish: monochrome depth, motion, hierarchy — same black style */
+body{background:radial-gradient(900px 420px at 50% -120px,#1a1a1a 0%,#000 62%)}
+::selection{background:#fff;color:#000}
+.pane.active{animation:paneIn .32s cubic-bezier(.22,1,.36,1)}
+@keyframes paneIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{border-color:#232323;border-radius:32px;
+ box-shadow:0 24px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.num{background:linear-gradient(180deg,#fff,#7a7a7a);-webkit-background-clip:text;
+ background-clip:text;color:transparent}
+.num:not(.on){background:linear-gradient(180deg,#9a9a9a,#4d4d4d);
+ -webkit-background-clip:text;background-clip:text}
+.row,.file-row,.hist-row,.set-row,.linkrow{border:1px solid #242424;
+ transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.row:hover,.hist-row:hover,.linkrow:hover{background:#202020;border-color:#2e2e2e}
+.file-row:hover{border-color:#333;transform:translateY(-1px)}
+label{text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:1.2px}
+textarea,input,select{transition:border-color .15s ease,box-shadow .15s ease}
+textarea:focus,input:focus,select:focus{box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+.primary{box-shadow:0 10px 30px rgba(255,255,255,.16);letter-spacing:.2px}
+.primary:hover{box-shadow:0 12px 36px rgba(255,255,255,.24)}
+.primary:active{transform:scale(.98)}
+.seg{border:1px solid #262626}
+.seg .thumb,#tabBar .thumb{box-shadow:0 4px 16px rgba(255,255,255,.22);
+ transition:transform .32s cubic-bezier(.22,1,.36,1)}
+#tabBar{background:rgba(14,14,14,.92);backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);box-shadow:0 18px 44px rgba(0,0,0,.65)}
+#tabBar button{transition:color .2s ease}
+.status{display:flex;align-items:center;gap:8px}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;
+ background:#4ade80;flex:none;box-shadow:0 0 10px rgba(74,222,128,.8)}
+.status.err::before{background:#f87171;box-shadow:0 0 10px rgba(248,113,113,.8)}
+.status:empty::before{display:none}
+.codebox{box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.codebox td.ln{border-right:1px solid #1e1e1e}
+.codebox tr:hover td{background:rgba(255,255,255,.03)}
+.codebox::-webkit-scrollbar{width:8px;height:8px}
+.codebox::-webkit-scrollbar-thumb{background:#2c2c2c;border-radius:99px}
+.empty .ic{width:44px;height:44px;opacity:.9;margin-bottom:6px}
+h2{letter-spacing:-.3px}
+.switch .slider{box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.searchbox{transition:border-color .15s ease,box-shadow .15s ease}
+.searchbox:focus-within{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+body.light{background:radial-gradient(900px 420px at 50% -120px,#fff 0%,#f4f4f4 62%)}
+body.light .num{background:linear-gradient(180deg,#000,#8a8a8a);
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+body.light .num:not(.on){background:linear-gradient(180deg,#aaa,#d4d4d4);
+ -webkit-background-clip:text;background-clip:text}
+body.light .primary{box-shadow:0 10px 30px rgba(0,0,0,.18)}
+body.light #tabBar{background:rgba(255,255,255,.92)}
+body.light .row,body.light .file-row,body.light .hist-row,
+body.light .set-row,body.light .linkrow{border-color:#e6e6e6}
+@media(prefers-reduced-motion:reduce){.pane.active{animation:none}}
