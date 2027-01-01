@@ -1,0 +1,15 @@
+source=https://raw.githubusercontent.com/MaximumADHD/Roblox-Client-Tracker/roblox/API-Dump.json
+dump_sha256=a54aff836124321fd6d4d5d8083a2113848e66b15c678eca0b0aa7a0a8b121b3
+dump_version=1
+classes=978
+properties=3947
+functions=3646
+callbacks=21
+events=877
+enums=682
+enum_items=3877
+types=772
+class_tags=NotCreatable,Service,Deprecated,NotBrowsable,NotReplicated,PlayerReplicated
+member_tags=ReadOnly,Hidden,NotScriptable,Deprecated,NotReplicated,NotBrowsable,Yields,NoYield,CanYield,CustomLuaState
+enum_tags=Deprecated
+security=-:None,R:RobloxScriptSecurity,P:PluginSecurity,S:RobloxSecurity,L:LocalUserSecurity,X:NotAccessibleSecurity

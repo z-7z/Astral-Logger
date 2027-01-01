@@ -1,0 +1,25 @@
+Astral Logger — Attribution and Provenance
+==========================================
+
+Repository: https://github.com/z-7z/Astral-Logger
+Maintained by Astral / Arena Deobfuscations (z-7z), 2026.
+Removing or altering any notice or credit below is prohibited; see LICENSE.
+
+Astral Logger (Env/, DiscordBot/src/, DiscordBot/test/)
+  The environment logger, simulated Roblox/executor runtime, bounded
+  sandboxed runner, and tests, copied from the Astral / Arena
+  Deobfuscations project (z-7z/Deobfuscations, arena branch) at the
+  repository owner's direction.
+  Copyright (c) 2026 Astral / Arena Deobfuscations (z-7z).
+  Community: https://discord.gg/astrl
+
+Runtime dependencies (installed via npm, not vendored here)
+  - luau-web — Luau WebAssembly runtime.
+  - wasmoon — Lua WebAssembly runtime for the legacy backend.
+  Each keeps its own license in its npm package; nothing here removes
+  rights those licenses grant.
+
+API data (Env/api-data/)
+  Roblox API surface data (classes, enums, events, functions, properties,
+  types) used to model the simulated environment, with its generator kept
+  beside it.

@@ -1,0 +1,22 @@
+{
+  "bin": {
+    "astral-logger": "Env/run.js"
+  },
+  "dependencies": {
+    "luau-web": "1.5.1",
+    "wasmoon": "^1.16.0"
+  },
+  "description": "#1 Free Logger LuaU By discord.gg/astrl \u2014 CLI environment logger that simulates a Roblox/executor environment and reconstructs readable Luau source from recorded behaviour, inside fail-closed bubblewrap isolation.",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "Env/run.js",
+  "name": "astral-logger",
+  "private": true,
+  "scripts": {
+    "start": "node Env/run.js",
+    "test": "node --test DiscordBot/test/*.test.js"
+  },
+  "version": "1.0.0"
+}
