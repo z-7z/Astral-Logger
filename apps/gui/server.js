@@ -120,12 +120,22 @@ function openBrowser(url) {
 
 function startGuiServer({ rootDir, execPath = process.execPath, cwd = process.cwd(), port = 0 } = {}) {
   const token = crypto.randomBytes(16).toString('hex');
-  const indexHtml = fs.readFileSync(path.join(rootDir, 'apps', 'gui', 'index.html'), 'utf8');
+  // GUI is split into separate HTML/CSS/JS files; serve exactly those
+  // four names, nothing else from disk.
+  const guiDir = path.join(rootDir, 'apps', 'gui');
+  const staticFiles = {
+    '/': ['index.html', 'text/html; charset=utf-8'],
+    '/index.html': ['index.html', 'text/html; charset=utf-8'],
+    '/style.css': ['style.css', 'text/css; charset=utf-8'],
+    '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+    '/icons.js': ['icons.js', 'text/javascript; charset=utf-8'],
+  };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
-    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(indexHtml);
+    if (req.method === 'GET' && staticFiles[url.pathname]) {
+      const [file, type] = staticFiles[url.pathname];
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+      res.end(fs.readFileSync(path.join(guiDir, file)));
       return;
     }
     if (req.method === 'POST' && url.pathname === '/api/run') {
