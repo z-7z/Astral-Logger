@@ -125,7 +125,16 @@ function termuxForkOptions({ readDirs = [], guardPath = null, extraExecArgv = []
 }
 
 /** The cleared child environment for Termux mode: PATH and LANG, nothing else. */
-function termuxChildEnv(env = process.env) {
+function termuxChildEnv(env = process.env, platform = process.platform) {
+  if (platform === 'win32') {
+    // Windows children still get a cleared environment, but Node and the
+    // WASM runtime need SystemRoot/TEMP to exist at all there.
+    const out = { PATH: env.PATH || '', LANG: 'C.UTF-8' };
+    for (const name of ['SystemRoot', 'TEMP', 'TMP']) {
+      if (typeof env[name] === 'string' && env[name]) out[name] = env[name];
+    }
+    return out;
+  }
   const prefix = env && typeof env.PREFIX === 'string' && /(^|\/)com\.termux(\/|$)/.test(env.PREFIX)
     ? env.PREFIX.replace(/\/+$/, '')
     : null;

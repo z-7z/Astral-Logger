@@ -16,7 +16,13 @@
   "private": true,
   "scripts": {
     "start": "node Env/run.js",
-    "test": "node --test Core/test/*.test.js"
+    "test": "node --test Core/test/*.test.js",
+    "build:windows": "node apps/windows/build.js --out dist",
+    "build:android": "bash apps/android/fetch-node.sh && bash apps/android/build-apk.sh dist/AstralLogger.apk",
+    "gui": "node apps/gui/server.js"
   },
-  "version": "1.4.1"
+  "version": "1.5.0",
+  "devDependencies": {
+    "postject": "1.0.0-alpha.6"
+  }
 }

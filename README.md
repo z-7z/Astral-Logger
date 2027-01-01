@@ -15,6 +15,43 @@ It runs as a CLI on Linux and on Android through
 [Termux](https://termux.dev/) — see [Termux (Android)](#termux-android)
 for the step-by-step install.
 
+## Apps: Windows exe and Android apk
+
+Two ways to run it, same engine either way:
+
+- **GUI** — a clean white/black/grey interface (Code / Link / File tabs,
+  reconstructed source, copy/save). No ASCII banner.
+- **CLI** — the terminal tool documented below.
+
+Downloads are built by GitHub Actions
+(`.github/workflows/build-apps.yml`) on every push to `main` and attached
+to releases on version tags:
+
+- `AstralLogger-GUI.exe` — Windows, double-click opens the GUI in your
+  browser (local page on 127.0.0.1, nothing leaves the machine except a
+  link you ask it to fetch). Passing a file/link/`--cli` runs the CLI.
+- `AstralLogger-CLI.exe` — Windows terminal build:
+  `AstralLogger-CLI.exe --link https://pastefy.app/xxxx` or drag a script
+  onto it. Results save to `Outputs/<name>.lua`.
+- `AstralLogger.apk` — Android (arm64) GUI app. It bundles Node (the
+  Termux LTS build) and the engine, so no Termux install is needed;
+  results save inside the app and can be exported to Downloads. The APK
+  is debug-signed for direct installation.
+
+Isolation honesty: Linux uses the fail-closed bubblewrap sandbox.
+Windows and Android have no bubblewrap, so they use the disposable-child
++ Node permission model + network guard boundary (the same one Termux
+uses), which the CLI labels as weaker on every run.
+
+Build them yourself:
+
+```sh
+npm install
+npm run build:windows   # dist/AstralLogger-GUI.exe + dist/AstralLogger-CLI.exe
+npm run build:android   # dist/AstralLogger.apk (needs JDK 17 + Android SDK)
+npm run gui             # GUI from a checkout, any desktop
+```
+
 ## How it works
 
 - `Env/luau-runtime.luau` is the simulated environment: Roblox services,

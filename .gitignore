@@ -4,3 +4,6 @@ node_modules/
 outputs/
 *.log
 Outputs/
+dist/
+apps/android/jniLibs/
+*.keystore

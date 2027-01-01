@@ -543,10 +543,11 @@ async function main() {
     // is a safety decision the operator should never miss.
     const warn = (text) => writeWrapped('[!]', text,
       (line) => line.replace('[!]', paint(errColor, '1;97', '[!]')));
-    warn('Termux isolation: disposable child + Node permission model + network guard.');
+    const boundary = process.platform === 'win32' ? 'Windows permission isolation' : 'Termux isolation';
+    warn(`${boundary}: disposable child + Node permission model + network guard.`);
     warn('This is WEAKER than the Linux bubblewrap sandbox (no kernel namespaces).');
     warn('Only log scripts you accept running on this device.');
-    detailLine('isolation:', 'termux (permission model, read-only engine dirs, no network)');
+    detailLine('isolation:', `${process.platform === 'win32' ? 'windows' : 'termux'} (permission model, read-only engine dirs, no network)`);
   } else {
     detailLine('isolation:', 'bubblewrap (fail-closed, no network)');
   }
