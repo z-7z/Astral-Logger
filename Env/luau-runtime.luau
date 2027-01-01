@@ -1,4 +1,4 @@
--- Arena Env's Luau execution backend. This is a partial behavioral recorder,
+-- Astral's Luau execution backend. This is a partial behavioral recorder,
 -- not Roblox: proxy results and instance/service values are simulated.
 -- __arena_target is compiled separately by the host; target source is never
 -- interpolated into this recorder or given host callbacks.
@@ -123,10 +123,10 @@ local tagRegistry = setmetatable({}, {__mode = "k"})
 -- cannot make the recorder allocate without limit.
 local jsonEncodeValue
 jsonEncodeValue = function(value, depth, state)
-    if depth > 100 then error("Arena Env: JSONEncode nesting limit", 2) end
+    if depth > 100 then error("Astral: JSONEncode nesting limit", 2) end
     if not state then state = {seen = {}, nodes = 0} end
     state.nodes += 1
-    if state.nodes > 200000 then error("Arena Env: JSONEncode size limit", 2) end
+    if state.nodes > 200000 then error("Astral: JSONEncode size limit", 2) end
     local kind = type(value)
     if value == nil then return "null" end
     if kind == "boolean" then return tostring(value) end
@@ -137,7 +137,7 @@ jsonEncodeValue = function(value, depth, state)
         return string.format("%.14g", value)
     end
     if kind == "string" then
-        if #value > 8388608 then error("Arena Env: JSONEncode size limit", 2) end
+        if #value > 8388608 then error("Astral: JSONEncode size limit", 2) end
         return '"' .. string.gsub(value, '[%z\1-\31\\"]', function(ch)
             if ch == '"' then return '\\"'
             elseif ch == '\\' then return '\\\\'
@@ -151,7 +151,7 @@ jsonEncodeValue = function(value, depth, state)
     end
     if kind == "buffer" then
         local raw = buffer.tostring(value)
-        if #raw > 8388608 then error("Arena Env: JSONEncode size limit", 2) end
+        if #raw > 8388608 then error("Astral: JSONEncode size limit", 2) end
         return '{"m":null,"t":"buffer","base64":"' .. base64Encode(raw) .. '"}'
     end
     if kind == "table" and not proxyInfo[value] then
@@ -159,7 +159,7 @@ jsonEncodeValue = function(value, depth, state)
             and callbacks.hiddenState[value]
         if hidden then value = hidden.data end
         if state.seen[value] then
-            error("Arena Env: JSONEncode cannot encode cyclic table", 2)
+            error("Astral: JSONEncode cannot encode cyclic table", 2)
         end
         state.seen[value] = true
         local parts = {}
@@ -201,7 +201,7 @@ jsonEncodeValue = function(value, depth, state)
     return "null"
 end
 local function jsonDecodeValue(text)
-    if #text > 8388608 then error("Arena Env: JSONDecode size limit", 2) end
+    if #text > 8388608 then error("Astral: JSONDecode size limit", 2) end
     local pos = 1
     local parseValue
     local function skipSpace()
@@ -214,14 +214,14 @@ local function jsonDecodeValue(text)
             local ch = string.sub(text, pos, pos)
             if ch == '"' then pos += 1; return table.concat(parts) end
             if string.byte(ch) < 32 then
-                error("Arena Env: control character in JSON string", 2)
+                error("Astral: control character in JSON string", 2)
             end
             if ch == '\\' then
                 local esc = string.sub(text, pos + 1, pos + 1)
                 if esc == 'u' then
                     local hex = string.sub(text, pos + 2, pos + 5)
                     local code = #hex == 4 and tonumber(hex, 16) or nil
-                    if not code then error("Arena Env: invalid JSON unicode escape", 2) end
+                    if not code then error("Astral: invalid JSON unicode escape", 2) end
                     pos += 6
                     if code >= 0xD800 and code <= 0xDBFF then
                         -- High surrogate: combine with a following low one,
@@ -240,7 +240,7 @@ local function jsonDecodeValue(text)
                     parts[#parts + 1] = utf8.char(code)
                 else
                     local map = {['"'] = '"', ['\\'] = '\\', ['/'] = '/', b = '\b', f = '\f', n = '\n', r = '\r', t = '\t'}
-                    if not map[esc] then error("Arena Env: invalid JSON escape", 2) end
+                    if not map[esc] then error("Astral: invalid JSON escape", 2) end
                     parts[#parts + 1] = map[esc]
                     pos += 2
                 end
@@ -249,10 +249,10 @@ local function jsonDecodeValue(text)
                 pos += 1
             end
         end
-        error("Arena Env: unterminated JSON string", 2)
+        error("Astral: unterminated JSON string", 2)
     end
     parseValue = function(depth)
-        if depth > 100 then error("Arena Env: JSONDecode nesting limit", 2) end
+        if depth > 100 then error("Astral: JSONDecode nesting limit", 2) end
         skipSpace()
         local ch = string.sub(text, pos, pos)
         if ch == '{' then
@@ -262,16 +262,16 @@ local function jsonDecodeValue(text)
             if string.sub(text, pos, pos) == '}' then pos += 1; return {} end
             while true do
                 skipSpace()
-                if string.sub(text, pos, pos) ~= '"' then error("Arena Env: JSON object key must be a string", 2) end
+                if string.sub(text, pos, pos) ~= '"' then error("Astral: JSON object key must be a string", 2) end
                 local key = parseString()
                 skipSpace()
-                if string.sub(text, pos, pos) ~= ':' then error("Arena Env: JSON object expects ':'", 2) end
+                if string.sub(text, pos, pos) ~= ':' then error("Astral: JSON object expects ':'", 2) end
                 pos += 1
                 entries[#entries + 1] = {key, parseValue(depth + 1)}
                 skipSpace()
                 local sep = string.sub(text, pos, pos)
                 if sep == '}' then pos += 1; break end
-                if sep ~= ',' then error("Arena Env: JSON object expects ','", 2) end
+                if sep ~= ',' then error("Astral: JSON object expects ','", 2) end
                 pos += 1
             end
             -- Tagged objects are how non-finite numbers and buffers cross
@@ -326,7 +326,7 @@ local function jsonDecodeValue(text)
                 skipSpace()
                 local sep = string.sub(text, pos, pos)
                 if sep == ']' then pos += 1; return array end
-                if sep ~= ',' then error("Arena Env: JSON array expects ','", 2) end
+                if sep ~= ',' then error("Astral: JSON array expects ','", 2) end
                 pos += 1
             end
         elseif ch == '"' then
@@ -348,14 +348,14 @@ local function jsonDecodeValue(text)
                 or string.match(rest, "^-?0")
                 or string.match(rest, "^-?[1-9]%d*")
             local number = numberText and tonumber(numberText)
-            if number == nil then error("Arena Env: invalid JSON value", 2) end
+            if number == nil then error("Astral: invalid JSON value", 2) end
             pos += #numberText
             return number
         end
     end
     local value = parseValue(0)
     skipSpace()
-    if pos <= #text then error("Arena Env: trailing data after JSON value", 2) end
+    if pos <= #text then error("Astral: trailing data after JSON value", 2) end
     return value
 end
 local httpResults = {}
@@ -498,18 +498,18 @@ local function guard()
     if loopUsed > loopBudget then
         loopCut = true
         cutoffReason = "loop-budget"
-        error("Arena Env: simulated loop budget exhausted after " .. tostring(loopBudget) .. " iterations; the target was stopped", 0)
+        error("Astral: simulated loop budget exhausted after " .. tostring(loopBudget) .. " iterations; the target was stopped", 0)
     end
     if truncated then
         loopCut = true
         cutoffReason = "output-limit"
-        error("Arena Env: output limit reached; the target was stopped", 0)
+        error("Astral: output limit reached; the target was stopped", 0)
     end
     if budgetCtl.softDeadline and loopUsed % 2048 == 0
         and budgetCtl.hostClock() >= budgetCtl.softDeadline then
         loopCut = true
         cutoffReason = "soft-deadline"
-        error("Arena Env: simulated loop budget exhausted at the soft deadline before the host timeout; the target was stopped with a partial trace", 0)
+        error("Astral: simulated loop budget exhausted at the soft deadline before the host timeout; the target was stopped with a partial trace", 0)
     end
 end
 -- budgetCtl.wait is assigned by the cooperative scheduler further down; the
@@ -565,7 +565,7 @@ local function record(event)
             querySuppressed += 1
             if querySuppressed == 1 then
                 record({kind="note",
-                    text="-- Arena Env: further identical simulated query calls are counted in diagnostics, not listed"})
+                    text="-- Astral: further identical simulated query calls are counted in diagnostics, not listed"})
             end
             return
         end
@@ -575,7 +575,7 @@ local function record(event)
     -- trace and ate the bounded event budget payload lines needed.
     if (event.kind == "note" or event.kind == "line")
         and type(event.text) == "string"
-        and string.sub(event.text, 1, 13) == "-- Arena Env:" then
+        and string.sub(event.text, 1, 13) == "-- Astral:" then
         local count = (budgetCtl.noteLineCounts[event.text] or 0) + 1
         budgetCtl.noteLineCounts[event.text] = count
         if count > 3 then
@@ -590,12 +590,12 @@ local function record(event)
     -- stated in the line itself.
     if event.kind == "invoke" and type(event.args) == "string" and #event.args > 65536 then
         event.args = string.sub(event.args, 1, 65536)
-            .. " --[[ Arena Env: anti-loop cap truncated this printed line ]]"
+            .. " --[[ Astral: anti-loop cap truncated this printed line ]]"
     end
     local line = render(event)
     if byteCount + #line + 1 > maxBytes or #events >= 20000 then
         truncated = true
-        events[#events + 1] = {kind="note", text="-- Arena Env: output or event limit reached; trace incomplete", sequence=#events + 1, time=virtualTime}
+        events[#events + 1] = {kind="note", text="-- Astral: output or event limit reached; trace incomplete", sequence=#events + 1, time=virtualTime}
         return
     end
     byteCount += #line + 1
@@ -691,7 +691,7 @@ local function recordCurveSample(name, t, values, count)
     for i=1,count do parts[i] = values[i] == nil and "nil" or number(values[i]) end
     local result = table.concat(parts, ", ")
     record({kind="curve_sample", name=name, args=number(t), values=result,
-        text="-- Arena Env: simulated " .. name .. " at " .. number(t) .. " => " .. result})
+        text="-- Astral: simulated " .. name .. " at " .. number(t) .. " => " .. result})
 end
 local function staticSourceComment(fn)
     local ok, sourceName, line = pcall(debugInfo, fn, "sl")
@@ -700,7 +700,7 @@ local function staticSourceComment(fn)
     if not text then return "" end
     local equals = "="
     while string.find(text, "]" .. equals .. "]", 1, true) do equals ..= "=" end
-    return " --[" .. equals .. "[ Arena Env: exact static callback source; upvalues may be unresolved; not executed\n" .. text .. "\n]" .. equals .. "]"
+    return " --[" .. equals .. "[ Astral: exact static callback source; upvalues may be unresolved; not executed\n" .. text .. "\n]" .. equals .. "]"
 end
 local serialize
 local function scalar(v)
@@ -905,7 +905,7 @@ function budgetCtl.oldMetamethods(entry)
     olds.__namecall = function(self, ...)
         local method = budgetCtl.forcedNamecall or budgetCtl.currentNamecall
         if type(method) ~= "string" then
-            error("Arena Env: old __namecall called outside a namecall", 2)
+            error("Astral: old __namecall called outside a namecall", 2)
         end
         budgetCtl.forcedNamecall = nil
         budgetCtl.metamethodBypass += 1
@@ -1240,7 +1240,7 @@ function budgetCtl.fireSignal(signal, ...)
     local handlers = info.handlers
     if not handlers or #handlers == 0 then return 0 end
     if budgetCtl.signalDepth >= 8 then
-        emit("-- Arena Env: signal handler nesting limit reached; further handlers not invoked")
+        emit("-- Astral: signal handler nesting limit reached; further handlers not invoked")
         return 0
     end
     local snapshot = {}
@@ -1264,7 +1264,7 @@ function budgetCtl.fireSignal(signal, ...)
             budgetCtl.handlerCalls += 1
             local ok, err = pcall(entry.fn, ...)
             if not ok then
-                emit("-- Arena Env: simulated signal handler error: " .. tostring(err):gsub("[\r\n]+", " "))
+                emit("-- Astral: simulated signal handler error: " .. tostring(err):gsub("[\r\n]+", " "))
             end
         end
     end
@@ -1280,7 +1280,7 @@ function budgetCtl.startFrameDriver()
     budgetCtl.frameDriverStarted = true
     if not (env and env.task and env.task.spawn) then return end
     env.task.spawn(function()
-        for _ = 1, 120 do
+        for _ = 1, 300 do
             budgetCtl.wait(clockStep)
             budgetCtl.frameSteps += 1
             for _, signal in ipairs(budgetCtl.frameSignals) do
@@ -1299,7 +1299,7 @@ function budgetCtl.startFrameDriver()
                     budgetCtl.handlerCalls += 1
                     local ok, err = pcall(fn, clockStep)
                     if not ok then
-                        emit("-- Arena Env: simulated render-step callback error: " .. tostring(err):gsub("[\r\n]+", " "))
+                        emit("-- Astral: simulated render-step callback error: " .. tostring(err):gsub("[\r\n]+", " "))
                     end
                 end
             end
@@ -1319,7 +1319,7 @@ function budgetCtl.startFrameDriver()
             end
             if not active then break end
         end
-        emit("-- Arena Env: simulated frame driver stopped after " .. tostring(budgetCtl.frameSteps)
+        emit("-- Astral: simulated frame driver stopped after " .. tostring(budgetCtl.frameSteps)
             .. " frame(s); frame callbacks beyond this bound were not invoked")
         -- A later Connect/Once must be able to start the driver again;
         -- leaving the started flag set silently killed every frame
@@ -1401,16 +1401,16 @@ local function setParent(object, value)
     local parent = value == nil and nil or canonical(value)
     local parentInfo = parent and proxyInfo[parent]
     if parent ~= nil and (not parentInfo or not parentInfo.class or parentInfo.valueObject) then
-        error("Arena Env: mock Parent must be an instance or nil", 3)
+        error("Astral: mock Parent must be an instance or nil", 3)
     end
-    if info.destroyed and parent ~= nil then error("Arena Env: destroyed mock instance cannot be reparented", 3) end
-    if parentInfo and parentInfo.destroyed then error("Arena Env: mock parent is destroyed", 3) end
+    if info.destroyed and parent ~= nil then error("Astral: destroyed mock instance cannot be reparented", 3) end
+    if parentInfo and parentInfo.destroyed then error("Astral: mock parent is destroyed", 3) end
     local ancestor = parent
     local depth = 0
     while ancestor do
-        if ancestor == object then error("Arena Env: mock instance parent cycle", 3) end
+        if ancestor == object then error("Astral: mock instance parent cycle", 3) end
         depth += 1
-        if depth > 1024 then instanceLimited = true; error("Arena Env: mock hierarchy depth limit", 3) end
+        if depth > 1024 then instanceLimited = true; error("Astral: mock hierarchy depth limit", 3) end
         local current = proxyInfo[ancestor]
         ancestor = current and current.instanceParent or nil
     end
@@ -1627,7 +1627,7 @@ function budgetCtl.noteSupposed(kind, label)
         budgetCtl.supposed.names[#budgetCtl.supposed.names + 1] = label
     end
     if budgetCtl.supposed.children + budgetCtl.supposed.values <= 64 then
-        emit("-- Arena Env suppose: " .. label
+        emit("-- Astral suppose: " .. label
             .. " did not exist in the simulated place; supposed for this rerun only")
     end
 end
@@ -1752,7 +1752,7 @@ local function mockIsA(info, wanted)
     local parents = classParents[info.class]
     if not parents then
         if info.fabricatedClass then
-            error("Arena Env: unsupported simulated class hierarchy", 3)
+            error("Astral: unsupported simulated class hierarchy", 3)
         end
         return false
     end
@@ -15488,7 +15488,7 @@ end
 
 local function unknownMember(info, key)
     if type(key) ~= "string" or key == "" then
-        error("Arena Env: simulated instance member must be a non-empty string", 2)
+        error("Astral: simulated instance member must be a non-empty string", 2)
     end
     local shown = #key > 128 and string.sub(key, 1, 128) .. "..." or key
     error(shown .. " is not a valid member of " .. (info.name or info.class or "Instance"), 3)
@@ -15652,12 +15652,12 @@ local function curveValue(keys, t)
                 local dt = b.time-a.time
                 local u = (t-a.time)/dt
                 local u2,u3=u*u,u*u*u
-                emit("-- Arena Env: cubic FloatCurve uses approximate Hermite interpolation")
+                emit("-- Astral: cubic FloatCurve uses approximate Hermite interpolation")
                 return (2*u3-3*u2+1)*a.value + (u3-2*u2+u)*dt*(a.rightTangent or 0)
                     + (-2*u3+3*u2)*b.value + (u3-u2)*dt*(b.leftTangent or 0)
             end
             curveLimited = true
-            error("Arena Env: unsupported FloatCurve interpolation", 3)
+            error("Astral: unsupported FloatCurve interpolation", 3)
         end
     end
     return keys[#keys].value
@@ -15927,10 +15927,10 @@ makeProxy = function(path, class, parent, key)
             end
             if info.class == "InstanceHandle" and info.valueObject and (k == "Get" or k == "Wait") then
                 return function(receiver, timeout)
-                    if canonical(receiver) ~= canonical(object) then error("Arena Env: InstanceHandle receiver expected", 2) end
+                    if canonical(receiver) ~= canonical(object) then error("Astral: InstanceHandle receiver expected", 2) end
                     if k == "Wait" then
-                        if timeout ~= nil and (type(timeout) ~= "number" or timeout < 0) then error("Arena Env: invalid InstanceHandle timeout", 2) end
-                        emit("-- Arena Env: InstanceHandle:Wait returns immediately; no streaming is simulated")
+                        if timeout ~= nil and (type(timeout) ~= "number" or timeout < 0) then error("Astral: invalid InstanceHandle timeout", 2) end
+                        emit("-- Astral: InstanceHandle:Wait returns immediately; no streaming is simulated")
                     end
                     local target = info.handleTarget[1]
                     local targetInfo = target and proxyInfo[canonical(target)]
@@ -16116,7 +16116,7 @@ makeProxy = function(path, class, parent, key)
                         local left, right = proxyInfo[self], proxyInfo[other]
                         if not left or left.class ~= "Vector3" or not left.valueObject or
                            not right or right.class ~= "Vector3" or not right.valueObject then
-                            error("Arena Env: Vector3 method expects Vector3 values", 2)
+                            error("Astral: Vector3 method expects Vector3 values", 2)
                         end
                         local a, b = left.properties, right.properties
                         if k == "Angle" then
@@ -16128,7 +16128,7 @@ makeProxy = function(path, class, parent, key)
                             if alpha ~= nil then
                                 local axis = proxyInfo[alpha]
                                 if not axis or axis.class ~= "Vector3" or not axis.valueObject then
-                                    error("Arena Env: Vector3:Angle axis must be a Vector3", 2)
+                                    error("Astral: Vector3:Angle axis must be a Vector3", 2)
                                 end
                                 local cx = a.Y*b.Z - a.Z*b.Y
                                 local cy = a.Z*b.X - a.X*b.Z
@@ -16151,7 +16151,7 @@ makeProxy = function(path, class, parent, key)
                         if k == "Clamp" then
                             local hi = proxyInfo[alpha]
                             if not hi or hi.class ~= "Vector3" or not hi.valueObject then
-                                error("Arena Env: Vector3:Clamp expects Vector3 bounds", 2)
+                                error("Astral: Vector3:Clamp expects Vector3 bounds", 2)
                             end
                             local c = hi.properties
                             return makeVector3(math.clamp(a.X,b.X,c.X),
@@ -16162,7 +16162,7 @@ makeProxy = function(path, class, parent, key)
                             return math.abs(a.X-b.X) <= eps and math.abs(a.Y-b.Y) <= eps
                                 and math.abs(a.Z-b.Z) <= eps
                         end
-                        if type(alpha) ~= "number" then error("Arena Env: Vector3:Lerp expects a number", 2) end
+                        if type(alpha) ~= "number" then error("Astral: Vector3:Lerp expects a number", 2) end
                         return makeVector3(a.X+(b.X-a.X)*alpha, a.Y+(b.Y-a.Y)*alpha, a.Z+(b.Z-a.Z)*alpha)
                     end
                 end
@@ -16194,7 +16194,7 @@ makeProxy = function(path, class, parent, key)
                     return function(self, other, alpha)
                         local a, b = proxyInfo[self], proxyInfo[other]
                         if not a or a.class ~= "Vector2" or not b or b.class ~= "Vector2" then
-                            error("Arena Env: Vector2 method expects Vector2 values", 2)
+                            error("Astral: Vector2 method expects Vector2 values", 2)
                         end
                         local p, q = a.properties, b.properties
                         if k == "Angle" then
@@ -16213,7 +16213,7 @@ makeProxy = function(path, class, parent, key)
                         if k == "Clamp" then
                             local hi = proxyInfo[alpha]
                             if not hi or hi.class ~= "Vector2" or not hi.valueObject then
-                                error("Arena Env: Vector2:Clamp expects Vector2 bounds", 2)
+                                error("Astral: Vector2:Clamp expects Vector2 bounds", 2)
                             end
                             local c = hi.properties
                             return makeVector2(math.clamp(p.X,q.X,c.X), math.clamp(p.Y,q.Y,c.Y))
@@ -16222,7 +16222,7 @@ makeProxy = function(path, class, parent, key)
                             local eps = type(alpha) == "number" and alpha or 0.00001
                             return math.abs(p.X-q.X) <= eps and math.abs(p.Y-q.Y) <= eps
                         end
-                        if type(alpha) ~= "number" then error("Arena Env: Vector2:Lerp expects a number", 2) end
+                        if type(alpha) ~= "number" then error("Astral: Vector2:Lerp expects a number", 2) end
                         return makeVector2(p.X+(q.X-p.X)*alpha, p.Y+(q.Y-p.Y)*alpha)
                     end
                 end
@@ -16243,7 +16243,7 @@ makeProxy = function(path, class, parent, key)
             if info.class == "Color3" and k == "ToHSV" then
                 return function(self)
                     local c = proxyInfo[self]
-                    if not c or c.class ~= "Color3" then error("Arena Env: Color3:ToHSV expects a Color3", 2) end
+                    if not c or c.class ~= "Color3" then error("Astral: Color3:ToHSV expects a Color3", 2) end
                     local r, g, b = c.properties.R, c.properties.G, c.properties.B
                     local mx, mn = math.max(r, g, b), math.min(r, g, b)
                     local d = mx - mn
@@ -16260,14 +16260,14 @@ makeProxy = function(path, class, parent, key)
             if info.class == "Color3" and (k == "Lerp" or k == "ToHex") then
                 return function(self, other, alpha)
                     local c = proxyInfo[self]
-                    if not c or c.class ~= "Color3" then error("Arena Env: Color3 method expects a Color3", 2) end
+                    if not c or c.class ~= "Color3" then error("Astral: Color3 method expects a Color3", 2) end
                     if k == "ToHex" then
                         local function byte(v) return math.clamp(math.floor(v * 255 + 0.5), 0, 255) end
                         return string.format("%02x%02x%02x", byte(c.properties.R), byte(c.properties.G), byte(c.properties.B))
                     end
                     local o = proxyInfo[other]
                     if not o or o.class ~= "Color3" or type(alpha) ~= "number" then
-                        error("Arena Env: Color3:Lerp expects a Color3 and a number", 2)
+                        error("Astral: Color3:Lerp expects a Color3 and a number", 2)
                     end
                     local mixed = makeProxy("Color3.new(" .. arguments(
                         c.properties.R + (o.properties.R - c.properties.R) * alpha,
@@ -16286,7 +16286,7 @@ makeProxy = function(path, class, parent, key)
                 return function(self, other, alpha)
                     local a, b = proxyInfo[self], proxyInfo[other]
                     if not a or not b or a.class ~= b.class or type(alpha) ~= "number" then
-                        error("Arena Env: " .. info.class .. ":Lerp expects a matching value and a number", 2)
+                        error("Astral: " .. info.class .. ":Lerp expects a matching value and a number", 2)
                     end
                     local function lerpUDim(x, y)
                         local xi, yi = proxyInfo[x], proxyInfo[y]
@@ -16314,7 +16314,7 @@ makeProxy = function(path, class, parent, key)
                 return function(self, point)
                     local r, p = proxyInfo[self], proxyInfo[point]
                     if not r or r.class ~= "Ray" or not p or p.class ~= "Vector3" or not p.valueObject then
-                        error("Arena Env: Ray method expects a Vector3", 2)
+                        error("Astral: Ray method expects a Vector3", 2)
                     end
                     local o = proxyInfo[r.properties.Origin].properties
                     local d = proxyInfo[r.properties.Direction].properties
@@ -16335,7 +16335,7 @@ makeProxy = function(path, class, parent, key)
                 return function(self)
                     local owner = proxyInfo[self]
                     if not owner or owner.class ~= "DateTime" then
-                        error("Arena Env: DateTime method expects a DateTime", 2)
+                        error("Astral: DateTime method expects a DateTime", 2)
                     end
                     -- The simulated clock is UTC-labelled, so local and
                     -- universal tables agree here, as with FormatLocalTime.
@@ -16349,7 +16349,7 @@ makeProxy = function(path, class, parent, key)
                 return function(self, wanted)
                     local owner = proxyInfo[self]
                     if not owner or not owner.enumType then
-                        error("Arena Env: Enum method expects an Enum type", 2)
+                        error("Astral: Enum method expects an Enum type", 2)
                     end
                     local text = enumStore.text(owner.enumType)
                     if not text then return nil end
@@ -16366,7 +16366,7 @@ makeProxy = function(path, class, parent, key)
             if info.enumType and k == "GetEnumItems" then
                 return function(self)
                     local owner = proxyInfo[self]
-                    if not owner or not owner.enumType then error("Arena Env: GetEnumItems expects an Enum type", 2) end
+                    if not owner or not owner.enumType then error("Astral: GetEnumItems expects an Enum type", 2) end
                     local items = {}
                     local text = enumStore.text(owner.enumType)
                     if text then
@@ -16421,14 +16421,14 @@ makeProxy = function(path, class, parent, key)
                 return function(self, format)
                     local owner = proxyInfo[self]
                     if not owner or owner.class ~= "DateTime" or not owner.valueObject then
-                        error("Arena Env: DateTime method expects a DateTime", 2)
+                        error("Astral: DateTime method expects a DateTime", 2)
                     end
                     local unix = math.floor(owner.properties.UnixTimestamp or 0)
                     if k == "ToIsoDate" then
                         return base.os.date("!%Y-%m-%dT%H:%M:%SZ", unix)
                     end
                     if type(format) ~= "string" or #format > 256 then
-                        error("Arena Env: DateTime format must be a string", 2)
+                        error("Astral: DateTime format must be a string", 2)
                     end
                     local f = base.os.date("!*t", unix)
                     local tokens = {YYYY=string.format("%04d", f.year), YY=string.format("%02d", f.year % 100),
@@ -16657,7 +16657,7 @@ makeProxy = function(path, class, parent, key)
                             or k == "Wait" or k == "Disconnect")
                             and info.class == "RBXScriptSignal"
                             and canonical(receiver) ~= canonical(object) then
-                            error("Arena Env: signal method " .. k .. " requires self", 2)
+                            error("Astral: signal method " .. k .. " requires self", 2)
                         end
                         -- getnamecallmethod answers only inside the
                         -- call: save/restore around dispatch (and around
@@ -16759,11 +16759,11 @@ makeProxy = function(path, class, parent, key)
                 healthBefore = tonumber(info.present.Health and info.properties.Health) or 100
             end
             if info.class == "FloatCurve" and k == "Length" then
-                error("Arena Env: FloatCurve.Length is read-only", 2)
+                error("Astral: FloatCurve.Length is read-only", 2)
             elseif info.class == "EulerRotationCurve" and k == "RotationOrder" then
                 local mode = proxyInfo[value]
                 if not mode or not mode.enumItem or mode.enumItem.enumType ~= "RotationOrder" or not ({XYZ=true,XZY=true,YZX=true,YXZ=true,ZXY=true,ZYX=true})[mode.enumItem.name] then
-                    error("Arena Env: invalid EulerRotationCurve rotation order", 2)
+                    error("Astral: invalid EulerRotationCurve rotation order", 2)
                 end
                 info.properties[k], info.present[k] = value, true
             elseif info.class == "FloatCurveKey" and info.valueObject and
@@ -16771,17 +16771,17 @@ makeProxy = function(path, class, parent, key)
                 if k == "Interpolation" then
                     local mode = proxyInfo[value]
                     if not mode or not mode.enumItem or mode.enumItem.enumType ~= "KeyInterpolationMode" or not ({Linear=true,Constant=true,Cubic=true})[mode.enumItem.name] then
-                        error("Arena Env: invalid FloatCurve interpolation mode", 2)
+                        error("Astral: invalid FloatCurve interpolation mode", 2)
                     end
                     if mode.enumItem.name ~= "Cubic" then info.properties.RightTangent = nil end
                 elseif (k == "LeftTangent" or k == "RightTangent") and value == nil then
                     -- nil represents an unset tangent.
                 elseif type(value) ~= "number" then
-                    error("Arena Env: FloatCurveKey property expects a number", 2)
+                    error("Astral: FloatCurveKey property expects a number", 2)
                 end
                 if k == "RightTangent" and value ~= nil then
                     local mode = proxyInfo[info.properties.Interpolation]
-                    if not mode or not mode.enumItem or mode.enumItem.name ~= "Cubic" then error("Arena Env: RightTangent requires cubic interpolation", 2) end
+                    if not mode or not mode.enumItem or mode.enumItem.name ~= "Cubic" then error("Astral: RightTangent requires cubic interpolation", 2) end
                 end
                 info.properties[k], info.present[k] = value, true
             elseif k == "Parent" and rootInfo and rootInfo.treeTracked then
@@ -17298,7 +17298,7 @@ makeProxy = function(path, class, parent, key)
                     composeRotation(frame.rotation, other.rotation),
                     "(" .. path .. " * " .. other.path .. ")")
             end
-            error("Arena Env: unsupported simulated multiplication", 2)
+            error("Astral: unsupported simulated multiplication", 2)
         end,
         __call = function(_, ...)
             -- Outermost method-proxy call owns the namecall context:
@@ -17446,7 +17446,7 @@ makeProxy = function(path, class, parent, key)
                         local x, y, z = applyRotation(receiverInfo.rotation, p.X, p.Y, p.Z)
                         return makeVector3(position[1] + x, position[2] + y, position[3] + z)
                     end
-                    error("Arena Env: " .. operation .. " expects a simulated CFrame or Vector3", 2)
+                    error("Astral: " .. operation .. " expects a simulated CFrame or Vector3", 2)
                 end
                 if operation == "Inverse" then
                     local x, y, z = applyRotation(transposeRotation(receiverInfo.rotation), -position[1], -position[2], -position[3])
@@ -17455,7 +17455,7 @@ makeProxy = function(path, class, parent, key)
                 if operation == "PointToObjectSpace" or operation == "PointToWorldSpace" then
                     local target = proxyInfo[canonical(args[start])]
                     if not target or target.class ~= "Vector3" or not target.valueObject then
-                        error("Arena Env: " .. operation .. " expects a simulated Vector3", 2)
+                        error("Astral: " .. operation .. " expects a simulated Vector3", 2)
                     end
                     local p = target.properties
                     if operation == "PointToObjectSpace" then
@@ -17468,7 +17468,7 @@ makeProxy = function(path, class, parent, key)
                 if operation == "VectorToObjectSpace" or operation == "VectorToWorldSpace" then
                     local target = proxyInfo[canonical(args[start])]
                     if not target or target.class ~= "Vector3" or not target.valueObject then
-                        error("Arena Env: " .. operation .. " expects a simulated Vector3", 2)
+                        error("Astral: " .. operation .. " expects a simulated Vector3", 2)
                     end
                     local p = target.properties
                     local m = operation == "VectorToObjectSpace" and transposeRotation(receiverInfo.rotation) or receiverInfo.rotation
@@ -17478,11 +17478,11 @@ makeProxy = function(path, class, parent, key)
                 if operation == "Lerp" then
                     local target = proxyInfo[canonical(args[start])]
                     if not target or target.class ~= "CFrame" or not target.position then
-                        error("Arena Env: CFrame:Lerp expects a simulated CFrame", 2)
+                        error("Astral: CFrame:Lerp expects a simulated CFrame", 2)
                     end
                     local alpha = args[start + 1]
                     if alpha == nil then alpha = 0 end
-                    if type(alpha) ~= "number" then error("Arena Env: CFrame:Lerp expects a number", 2) end
+                    if type(alpha) ~= "number" then error("Astral: CFrame:Lerp expects a number", 2) end
                     local t, out = target.position, {}
                     for i = 1, 3 do out[i] = position[i] + (t[i] - position[i]) * alpha end
                     -- Rotation interpolates by quaternion slerp in a
@@ -17557,7 +17557,7 @@ makeProxy = function(path, class, parent, key)
                 if operation == "AngleBetween" then
                     local target = proxyInfo[canonical(args[start])]
                     if not target or target.class ~= "CFrame" or not target.rotation then
-                        error("Arena Env: CFrame:AngleBetween expects a simulated CFrame", 2)
+                        error("Astral: CFrame:AngleBetween expects a simulated CFrame", 2)
                     end
                     local m, n = receiverInfo.rotation, target.rotation
                     local trace = m[1]*n[1] + m[4]*n[4] + m[7]*n[7]
@@ -17583,7 +17583,7 @@ makeProxy = function(path, class, parent, key)
                         local wanted = proxyInfo[args[start]]
                         order = wanted and wanted.enumItem and wanted.enumItem.name or "XYZ"
                         if order ~= "XYZ" and order ~= "YXZ" then
-                            error("Arena Env: simulated CFrame:ToEulerAngles order " .. tostring(order), 2)
+                            error("Astral: simulated CFrame:ToEulerAngles order " .. tostring(order), 2)
                         end
                     end
                     if order == "ToEulerAnglesYXZ" or order == "ToOrientation" or order == "YXZ" then
@@ -17623,7 +17623,7 @@ makeProxy = function(path, class, parent, key)
                 end
                 if operation == "RightVector" or operation == "UpVector" or operation == "LookVector" then
                     -- These are properties, not methods; report the real shape.
-                    error("Arena Env: " .. operation .. " is a property, not a method", 2)
+                    error("Astral: " .. operation .. " is a property, not a method", 2)
                 end
             end
             if receiverInfo and receiverInfo.class == "Region3" and receiverInfo.valueObject
@@ -17631,11 +17631,11 @@ makeProxy = function(path, class, parent, key)
                 local grid = args[start]
                 if grid == nil then grid = 4 end
                 if type(grid) ~= "number" or grid <= 0 then
-                    error("Arena Env: Region3:ExpandToGrid expects a positive grid size", 2)
+                    error("Astral: Region3:ExpandToGrid expects a positive grid size", 2)
                 end
                 local lo, hi = receiverInfo.regionMin, receiverInfo.regionMax
                 if not lo or not hi then
-                    error("Arena Env: Region3:ExpandToGrid needs a simulated Region3", 2)
+                    error("Astral: Region3:ExpandToGrid needs a simulated Region3", 2)
                 end
                 local function expandMin(v) return math.floor(v / grid) * grid end
                 local function expandMax(v) return math.ceil(v / grid) * grid end
@@ -17681,7 +17681,7 @@ makeProxy = function(path, class, parent, key)
                     local computed
                     if operation == "JSONEncode" then computed = jsonEncodeValue(value, 0)
                     elseif operation == "JSONDecode" then
-                        if type(value) ~= "string" then error("Arena Env: HttpService:JSONDecode expects a string", 2) end
+                        if type(value) ~= "string" then error("Astral: HttpService:JSONDecode expects a string", 2) end
                         computed = jsonDecodeValue(value)
                     elseif operation == "GenerateGUID" then
                         -- A real client returns a lowercase version-4 UUID
@@ -17705,7 +17705,7 @@ makeProxy = function(path, class, parent, key)
                             .. string.sub(flat, 21, 32)
                         if value ~= false then computed = "{" .. computed .. "}" end
                     else
-                        if type(value) ~= "string" then error("Arena Env: HttpService:UrlEncode expects a string", 2) end
+                        if type(value) ~= "string" then error("Astral: HttpService:UrlEncode expects a string", 2) end
                         -- The documented example encodes '.' as %2E, so the
                         -- unreserved set here is alphanumerics plus - _ ~
                         computed = string.gsub(value, "[^%w%-_~]", function(ch)
@@ -17736,7 +17736,7 @@ makeProxy = function(path, class, parent, key)
                    or operation == "GetTags" or operation == "GetTagged" then
                     local target, tag = args[start], args[start + 1]
                     if operation == "GetTagged" then tag = target; target = nil end
-                    if operation ~= "GetTags" and type(tag) ~= "string" then error("Arena Env: CollectionService tag must be a string", 2) end
+                    if operation ~= "GetTags" and type(tag) ~= "string" then error("Astral: CollectionService tag must be a string", 2) end
                     local computed
                     if operation == "GetTagged" then
                         computed = {}
@@ -17746,7 +17746,7 @@ makeProxy = function(path, class, parent, key)
                     else
                         local targetInfo = proxyInfo[target]
                         if not targetInfo or not targetInfo.class then
-                            error("Arena Env: CollectionService expects a simulated Instance", 2)
+                            error("Astral: CollectionService expects a simulated Instance", 2)
                         end
                         tagRegistry[canonical(target)] = tagRegistry[canonical(target)] or {}
                         if operation == "AddTag" then budgetCtl.setTag(target, tag, true)
@@ -17769,7 +17769,7 @@ makeProxy = function(path, class, parent, key)
                 if operation == "RegisterCollisionGroup" then
                     local groupName = args[start]
                     if type(groupName) ~= "string" or groupName == "" then
-                        error("Arena Env: collision group name must be a string", 2)
+                        error("Astral: collision group name must be a string", 2)
                     end
                     groups[groupName] = groups[groupName] or {}
                     emitCall(name, callpath, parts, " --[[ simulated collision groups ]]", shapeOf(groupName))
@@ -17790,7 +17790,7 @@ makeProxy = function(path, class, parent, key)
                     local part, groupName = args[start], args[start + 1]
                     local partInfo = proxyInfo[canonical(part)]
                     if not partInfo or type(groupName) ~= "string" or not groups[groupName] then
-                        error("Arena Env: SetPartCollisionGroup expects a part and a registered group", 2)
+                        error("Astral: SetPartCollisionGroup expects a part and a registered group", 2)
                     end
                     partInfo.properties.CollisionGroup, partInfo.present.CollisionGroup = groupName, true
                     emitCall(name, callpath, parts, " --[[ simulated collision groups ]]", shapeOf(groupName))
@@ -17825,7 +17825,7 @@ makeProxy = function(path, class, parent, key)
                 elseif operation == "CollisionGroupSetCollidable" then
                     local a, b, collidable = args[start], args[start + 1], args[start + 2]
                     if not groups[a] or not groups[b] then
-                        error("Arena Env: unregistered collision group", 2)
+                        error("Astral: unregistered collision group", 2)
                     end
                     groups[a][b] = collidable == true
                     groups[b][a] = collidable == true
@@ -17833,7 +17833,7 @@ makeProxy = function(path, class, parent, key)
                 elseif operation == "CollisionGroupsAreCollidable" then
                     local a, b = args[start], args[start + 1]
                     if not groups[a] or not groups[b] then
-                        error("Arena Env: unregistered collision group", 2)
+                        error("Astral: unregistered collision group", 2)
                     end
                     local value = groups[a][b]
                     return value == nil and true or value
@@ -17861,7 +17861,7 @@ makeProxy = function(path, class, parent, key)
                     and (op == "Connect" or op == "Once" or op == "ConnectParallel") then
                     local fn = args[start]
                     if type(fn) ~= "function" then
-                        error("Arena Env: signal " .. op .. " expects a function", 2)
+                        error("Astral: signal " .. op .. " expects a function", 2)
                     end
                     local conn = makeProxy(name, "RBXScriptConnection")
                     local connInfo = proxyInfo[conn]
@@ -17869,7 +17869,7 @@ makeProxy = function(path, class, parent, key)
                     connInfo.present.Connected = true
                     ownerI.handlers = ownerI.handlers or {}
                     if #ownerI.handlers >= 128 then
-                        error("Arena Env: simulated signal handler limit reached", 2)
+                        error("Astral: simulated signal handler limit reached", 2)
                     end
                     ownerI.handlers[#ownerI.handlers + 1] =
                         {fn = fn, once = op == "Once", conn = conn}
@@ -17914,7 +17914,7 @@ makeProxy = function(path, class, parent, key)
                             return table.unpack(fired, 1, fired.n)
                         end
                     end
-                    emit("-- Arena Env: BindableEvent:Wait bound reached without a Fire; returning nil, trace is partial")
+                    emit("-- Astral: BindableEvent:Wait bound reached without a Fire; returning nil, trace is partial")
                     return nil
                 end
                 if ownerI and ownerI.class == "BindableEvent" and op == "Fire" then
@@ -17941,7 +17941,7 @@ makeProxy = function(path, class, parent, key)
                             table.unpack(results, 1, results.n))
                         return table.unpack(copiedResults, 1, copiedResults.n)
                     end
-                    emit("-- Arena Env: BindableFunction has no OnInvoke set; returning nil")
+                    emit("-- Astral: BindableFunction has no OnInvoke set; returning nil")
                     return nil
                 end
                 -- Instance tags share the CollectionService registry.
@@ -17949,7 +17949,7 @@ makeProxy = function(path, class, parent, key)
                     and (op == "AddTag" or op == "RemoveTag" or op == "HasTag" or op == "GetTags") then
                     local tag = args[start]
                     if op ~= "GetTags" and type(tag) ~= "string" then
-                        error("Arena Env: tag must be a string", 2)
+                        error("Astral: tag must be a string", 2)
                     end
                     tagRegistry[canonical(ownerObj)] = tagRegistry[canonical(ownerObj)] or {}
                     if op == "AddTag" then
@@ -18017,7 +18017,7 @@ makeProxy = function(path, class, parent, key)
                     elseif op == "SetAsync" then
                         local value = args[start + 1]
                         if type(value) == "string" and #value > 262144 then
-                            error("Arena Env: simulated DataStore value limit", 2)
+                            error("Astral: simulated DataStore value limit", 2)
                         end
                         store[key] = value
                         return done(" --[[ simulated in-memory DataStore ]]", nil)
@@ -18033,7 +18033,7 @@ makeProxy = function(path, class, parent, key)
                     elseif op == "UpdateAsync" then
                         local fn = args[start + 1]
                         if type(fn) ~= "function" then
-                            error("Arena Env: UpdateAsync expects a function", 2)
+                            error("Astral: UpdateAsync expects a function", 2)
                         end
                         local updated = fn(store[key])
                         if updated ~= nil then store[key] = updated end
@@ -18089,7 +18089,7 @@ makeProxy = function(path, class, parent, key)
                     end
                     local fn = op == "BindToRenderStep" and args[start + 2] or args[start + 1]
                     if type(fn) ~= "function" then
-                        error("Arena Env: " .. op .. " expects a function", 2)
+                        error("Astral: " .. op .. " expects a function", 2)
                     end
                     budgetCtl.renderBindings[tostring(args[start] or "binding")] = fn
                     budgetCtl.startFrameDriver()
@@ -18153,7 +18153,7 @@ makeProxy = function(path, class, parent, key)
                         local part = args[start]
                         local partInfo = proxyInfo[canonical(part)]
                         if not partInfo or not partClasses[partInfo.class] then
-                            error("Arena Env: Shapecast expects a BasePart", 2)
+                            error("Astral: Shapecast expects a BasePart", 2)
                         end
                         local hit = budgetCtl.shapecast(part,
                             args[start + 1], args[start + 2])
@@ -18171,7 +18171,7 @@ makeProxy = function(path, class, parent, key)
                         local frame = proxyInfo[args[start]]
                         local sizeInfo = proxyInfo[args[start + 1]]
                         if not frame or not frame.position or not sizeInfo then
-                            error("Arena Env: GetPartBoundsInBox expects CFrame and Vector3", 2)
+                            error("Astral: GetPartBoundsInBox expects CFrame and Vector3", 2)
                         end
                         local found = budgetCtl.overlapParts(frame.position,
                             {sizeInfo.properties.X / 2,
@@ -18183,7 +18183,7 @@ makeProxy = function(path, class, parent, key)
                         local posInfo = proxyInfo[args[start]]
                         local radius = tonumber(args[start + 1]) or 0
                         if not posInfo then
-                            error("Arena Env: GetPartBoundsInRadius expects a Vector3", 2)
+                            error("Astral: GetPartBoundsInRadius expects a Vector3", 2)
                         end
                         local found = budgetCtl.overlapParts(
                             {posInfo.properties.X, posInfo.properties.Y,
@@ -18235,7 +18235,7 @@ makeProxy = function(path, class, parent, key)
                         elseif key == "sha512" then
                             hex = budgetCtl.sha512Hex(text)
                         else
-                            error("Arena Env: EncodingService hash algorithm "
+                            error("Astral: EncodingService hash algorithm "
                                 .. tostring(algoName) .. " is not simulated", 2)
                         end
                         local bytes = {}
@@ -18249,7 +18249,7 @@ makeProxy = function(path, class, parent, key)
                                 or buffer.fromstring(table.concat(bytes)))
                     end
                     if algoName ~= "Zstd" then
-                        error("Arena Env: EncodingService algorithm "
+                        error("Astral: EncodingService algorithm "
                             .. tostring(algoName) .. " is not simulated", 2)
                     end
                     if op == "GetDecompressedBufferSize" then
@@ -18359,7 +18359,7 @@ makeProxy = function(path, class, parent, key)
                         end
                         if op == "RequestAsync" then
                             return done(" --[[ simulated response; not fetched ]]",
-                                {Success = false, StatusCode = 0, StatusMessage = "Arena Env: no network",
+                                {Success = false, StatusCode = 0, StatusMessage = "Astral: no network",
                                  Body = "", Headers = {}})
                         end
                         return done(" --[[ simulated response; not fetched ]]", "")
@@ -18584,7 +18584,7 @@ makeProxy = function(path, class, parent, key)
                         return done(" --[[ simulated badge check; not fetched ]]", false)
                     elseif op == "GetBadgeInfoAsync" then
                         return done(" --[[ simulated badge info; not fetched ]]",
-                            {Name = "Arena Env simulated badge", Description = "",
+                            {Name = "Astral simulated badge", Description = "",
                              IconImageId = 0, IsEnabled = false})
                     elseif op == "AwardBadge" then
                         return done(" --[[ simulated badge award; nothing awarded ]]", false)
@@ -18595,7 +18595,7 @@ makeProxy = function(path, class, parent, key)
                         return done(" --[[ simulated groups; not fetched ]]", {})
                     elseif op == "GetGroupInfoAsync" then
                         return done(" --[[ simulated group info; not fetched ]]",
-                            {Name = "Arena Env simulated group", Id = args[start],
+                            {Name = "Astral simulated group", Id = args[start],
                              Owner = {Name = "Player", Id = 1001}, EmblemUrl = "",
                              Description = "", Roles = {}})
                     end
@@ -19054,7 +19054,7 @@ makeProxy = function(path, class, parent, key)
                 if ownerI and op == "CanCollideWith" then
                     local other = proxyInfo[canonical(args[start])]
                     if not other or not budgetCtl.apiIsA(other.class or "", "BasePart") then
-                        error("Arena Env: CanCollideWith expects a BasePart", 2)
+                        error("Astral: CanCollideWith expects a BasePart", 2)
                     end
                     local function canCollide(partInfo)
                         return not (partInfo.present.CanCollide
@@ -19094,7 +19094,7 @@ makeProxy = function(path, class, parent, key)
                 if ownerI and ownerI.class == "Humanoid" and op == "AddAccessory" then
                     local accessory = args[start]
                     if not proxyInfo[canonical(accessory)] then
-                        error("Arena Env: AddAccessory expects an Accessory", 2)
+                        error("Astral: AddAccessory expects an Accessory", 2)
                     end
                     if ownerI.instanceParent then setParent(accessory, ownerI.instanceParent) end
                     return done(" --[[ simulated accessory equip ]]", nil)
@@ -19104,7 +19104,7 @@ makeProxy = function(path, class, parent, key)
                     if op == "AddKeyframe" then
                         local frame = args[start]
                         if not proxyInfo[canonical(frame)] then
-                            error("Arena Env: AddKeyframe expects a Keyframe", 2)
+                            error("Astral: AddKeyframe expects a Keyframe", 2)
                         end
                         ownerI.keyframes[#ownerI.keyframes + 1] = frame
                         setParent(frame, ownerObj)
@@ -19160,7 +19160,7 @@ makeProxy = function(path, class, parent, key)
                     elseif op == "AddPose" or op == "AddSubPose" then
                         local pose = args[start]
                         if not proxyInfo[canonical(pose)] then
-                            error("Arena Env: " .. op .. " expects a Pose", 2)
+                            error("Astral: " .. op .. " expects a Pose", 2)
                         end
                         setParent(pose, ownerObj)
                         return done(" --[[ simulated poses ]]", nil)
@@ -19214,7 +19214,7 @@ makeProxy = function(path, class, parent, key)
                     local item = canonical(args[start])
                     local itemInfo = proxyInfo[item]
                     if not itemInfo or not itemInfo.class or itemInfo.valueObject then
-                        error("Arena Env: Debris:AddItem expects an instance", 2)
+                        error("Astral: Debris:AddItem expects an instance", 2)
                     end
                     local lifetime = tonumber(args[start + 1])
                     if lifetime == nil then lifetime = 10 end
@@ -19246,7 +19246,7 @@ makeProxy = function(path, class, parent, key)
                     local humanoid = canonical(args[start])
                     local humanoidInfo = proxyInfo[humanoid]
                     if not humanoidInfo or humanoidInfo.class ~= "Humanoid" then
-                        error("Arena Env: Seat:Sit expects a Humanoid", 2)
+                        error("Astral: Seat:Sit expects a Humanoid", 2)
                     end
                     local previous = ownerI.present.Occupant and ownerI.properties.Occupant
                     if previous and previous ~= humanoid then
@@ -19335,7 +19335,7 @@ makeProxy = function(path, class, parent, key)
                     or ownerI.class == "GlobalSettings") and op == "GetService" then
                     local serviceName = args[start]
                     if type(serviceName) ~= "string" or serviceName == "" then
-                        error("Arena Env: settings GetService expects a name", 2)
+                        error("Astral: settings GetService expects a name", 2)
                     end
                     ownerI.settingsServices = ownerI.settingsServices or {}
                     if not ownerI.settingsServices[serviceName] then
@@ -19423,7 +19423,7 @@ makeProxy = function(path, class, parent, key)
                 end
                 if ownerI and ownerI.class == "MarketplaceService" and op == "GetProductInfo" then
                     return done(" --[[ simulated product info; not fetched ]]",
-                        {Name = "Arena Env simulated product", AssetId = args[start],
+                        {Name = "Astral simulated product", AssetId = args[start],
                          ProductId = args[start], PriceInRobux = 0, IsForSale = false,
                          AssetTypeId = 0, Creator = {Id = 1, Name = "Player",
                             CreatorType = "User", CreatorTargetId = 1},
@@ -19505,7 +19505,7 @@ makeProxy = function(path, class, parent, key)
                     and (op == "GetInstanceAddedSignal" or op == "GetInstanceRemovedSignal") then
                     local tag = args[start]
                     if type(tag) ~= "string" then
-                        error("Arena Env: CollectionService tag must be a string", 2)
+                        error("Astral: CollectionService tag must be a string", 2)
                     end
                     return done(" --[[ simulated tag signal ]]",
                         budgetCtl.tagSignal(tag, op == "GetInstanceRemovedSignal"))
@@ -19560,7 +19560,7 @@ makeProxy = function(path, class, parent, key)
                 and playerParent and playerParent.class == "Players"
             if ownerInfo and ownerInfo.class == "Player" and (localPlayer or __arena_psu_trace == true) and
                 (info.key == "WaitForChild" or info.key == "FindFirstChild") and args[start] == "PlayerGui" then
-                emit("-- Arena Env: simulated PlayerGui lookup; not a real Roblox child or wait")
+                emit("-- Astral: simulated PlayerGui lookup; not a real Roblox child or wait")
                 return owner.PlayerGui
             end
             if ownerInfo and ownerInfo.class == "Path2D" and
@@ -19580,7 +19580,7 @@ makeProxy = function(path, class, parent, key)
                     and info.key ~= "UpdateControlPoint" and info.key ~= "RemoveControlPoint" then
                     local value = arguments(result)
                     record({kind="observation", name=name, value=value,
-                        text="-- Arena Env: simulated Path2D result " .. name .. " = " .. value})
+                        text="-- Astral: simulated Path2D result " .. name .. " = " .. value})
                 end
                 return result
             end
@@ -19593,7 +19593,7 @@ makeProxy = function(path, class, parent, key)
                     not fontInfo or not ((fontInfo.enumItem and fontInfo.enumItem.enumType == "Font")
                         or fontInfo.class == "Font") or
                     not boundsInfo or boundsInfo.class ~= "Vector2" or not boundsInfo.valueObject then
-                    error("Arena Env: unsupported simulated GetTextSize arguments", 2)
+                    error("Astral: unsupported simulated GetTextSize arguments", 2)
                 end
                 -- No Roblox fonts exist here, so this is a deterministic
                 -- approximation (average glyph advance ~0.5em, wrapping at the
@@ -19601,7 +19601,7 @@ makeProxy = function(path, class, parent, key)
                 -- Erroring instead ended every GUI payload at its first
                 -- sizing call; an approximate size keeps it observable.
                 missingFontMetrics = true
-                emit("-- Arena Env: GetTextSize approximated; Roblox font metrics are not simulated")
+                emit("-- Astral: GetTextSize approximated; Roblox font metrics are not simulated")
                 local maxWidth = boundsInfo.properties.X
                 local maxHeight = boundsInfo.properties.Y
                 local advance = size * 0.5
@@ -19623,20 +19623,20 @@ makeProxy = function(path, class, parent, key)
                 (info.key == "SetBaseMaterialOverride" or info.key == "GetBaseMaterialOverride") then
                 local material = proxyInfo[args[start]]
                 local item = material and material.enumItem
-                if not item or item.enumType ~= "Material" then error("Arena Env: expected Enum.Material", 2) end
+                if not item or item.enumType ~= "Material" then error("Astral: expected Enum.Material", 2) end
                 ownerInfo.materialOverrides = ownerInfo.materialOverrides or {}
                 if info.key == "GetBaseMaterialOverride" then return ownerInfo.materialOverrides[item.name] or "" end
                 local override = args[start+1]
-                if type(override) ~= "string" or #override > 1024 then error("Arena Env: invalid material override", 2) end
+                if type(override) ~= "string" or #override > 1024 then error("Astral: invalid material override", 2) end
                 ownerInfo.materialOverrides[item.name] = override
                 return nil
             end
             if ownerInfo and partClasses[ownerInfo.class] and
                 (info.key == "IsPropertyModified" or info.key == "ResetPropertyToDefault") then
                 local property = args[start]
-                if type(property) ~= "string" then error("Arena Env: property name must be a string", 2) end
+                if type(property) ~= "string" then error("Astral: property name must be a string", 2) end
                 local default = partDefaults[property]
-                if default == nil then error("Arena Env: unsupported simulated property default", 2) end
+                if default == nil then error("Astral: unsupported simulated property default", 2) end
                 if info.key == "IsPropertyModified" then
                     return ownerInfo.present[property] == true and ownerInfo.properties[property] ~= default
                 end
@@ -19646,16 +19646,16 @@ makeProxy = function(path, class, parent, key)
             if ownerInfo and ownerInfo.class == "FloatCurve" and info.key == "SetKeys" then
                 local input = args[start]
                 if type(input) ~= "table" or proxyInfo[input] or #input > 1024 then
-                    error("Arena Env: FloatCurve:SetKeys expects up to 1024 keys", 2)
+                    error("Astral: FloatCurve:SetKeys expects up to 1024 keys", 2)
                 end
                 local keys = {}
                 for i = 1, #input do
                     local key = proxyInfo[canonical(input[i])]
-                    if not key or key.class ~= "FloatCurveKey" or not key.valueObject then error("Arena Env: FloatCurveKey expected", 2) end
+                    if not key or key.class ~= "FloatCurveKey" or not key.valueObject then error("Astral: FloatCurveKey expected", 2) end
                     local mode = key.properties.Interpolation
                     local modeInfo = mode and proxyInfo[mode]
                     if mode ~= nil and (not modeInfo or not modeInfo.enumItem or modeInfo.enumItem.enumType ~= "KeyInterpolationMode" or not ({Linear=true, Constant=true, Cubic=true})[modeInfo.enumItem.name]) then
-                        error("Arena Env: invalid FloatCurve interpolation mode", 2)
+                        error("Astral: invalid FloatCurve interpolation mode", 2)
                     end
                     keys[#keys + 1] = {time=key.properties.Time, value=key.properties.Value, interpolation=mode,
                         leftTangent=key.properties.LeftTangent, rightTangent=key.properties.RightTangent, order=i}
@@ -19678,14 +19678,14 @@ makeProxy = function(path, class, parent, key)
             if ownerInfo and ownerInfo.class == "FloatCurve" and info.key == "GetKeyAtIndex" then
                 local index, keys = args[start], ownerInfo.keys or {}
                 if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > #keys then
-                    error("Arena Env: FloatCurve key index out of range", 2)
+                    error("Astral: FloatCurve key index out of range", 2)
                 end
                 local key = keys[index]
                 return curveKeyCopy(key)
             end
             if ownerInfo and ownerInfo.class == "FloatCurve" and info.key == "GetKeyIndicesAtTime" then
                 local t, keys = args[start], ownerInfo.keys or {}
-                if type(t) ~= "number" then error("Arena Env: FloatCurve time must be a number", 2) end
+                if type(t) ~= "number" then error("Astral: FloatCurve time must be a number", 2) end
                 local left, right = math.min(1,#keys), #keys
                 for i,key in ipairs(keys) do if key.time <= t then left = i end end
                 for i,key in ipairs(keys) do if key.time >= t then right = i; break end end
@@ -19694,7 +19694,7 @@ makeProxy = function(path, class, parent, key)
             if ownerInfo and ownerInfo.class == "FloatCurve" and info.key == "RemoveKeyAtIndex" then
                 local index, count, keys = args[start], args[start+1] or 1, ownerInfo.keys or {}
                 if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or type(count) ~= "number" or count % 1 ~= 0 or count < 0 then
-                    error("Arena Env: invalid FloatCurve key range", 2)
+                    error("Astral: invalid FloatCurve key range", 2)
                 end
                 local removed = 0
                 while removed < count and index <= #keys do table.remove(keys, index); removed += 1 end
@@ -19702,11 +19702,11 @@ makeProxy = function(path, class, parent, key)
             end
             if ownerInfo and ownerInfo.class == "FloatCurve" and info.key == "InsertKey" then
                 local key = proxyInfo[canonical(args[start])]
-                if not key or key.class ~= "FloatCurveKey" or not key.valueObject then error("Arena Env: FloatCurveKey expected", 2) end
+                if not key or key.class ~= "FloatCurveKey" or not key.valueObject then error("Astral: FloatCurveKey expected", 2) end
                 local mode = key.properties.Interpolation
                 local modeInfo = mode and proxyInfo[mode]
                 if mode ~= nil and (not modeInfo or not modeInfo.enumItem or modeInfo.enumItem.enumType ~= "KeyInterpolationMode" or not ({Linear=true, Constant=true, Cubic=true})[modeInfo.enumItem.name]) then
-                    error("Arena Env: invalid FloatCurve interpolation mode", 2)
+                    error("Astral: invalid FloatCurve interpolation mode", 2)
                 end
                 ownerInfo.keys = ownerInfo.keys or {}
                 local keys = ownerInfo.keys
@@ -19715,24 +19715,24 @@ makeProxy = function(path, class, parent, key)
                 for i, existing in ipairs(keys) do
                     if existing.time == time then keys[i] = snapshot; return {false,i} end
                     if existing.time > time then
-                        if #keys >= 1024 then instanceLimited = true; error("Arena Env: FloatCurve key limit", 2) end
+                        if #keys >= 1024 then instanceLimited = true; error("Astral: FloatCurve key limit", 2) end
                         table.insert(keys,i,snapshot); return {true,i}
                     end
                 end
-                if #keys >= 1024 then instanceLimited = true; error("Arena Env: FloatCurve key limit", 2) end
+                if #keys >= 1024 then instanceLimited = true; error("Astral: FloatCurve key limit", 2) end
                 table.insert(keys,snapshot)
                 return {true,#keys}
             end
             if ownerInfo and ownerInfo.class == "FloatCurve" and info.key == "GetValueAtTime" then
                 local t, keys = args[start], ownerInfo.keys or {}
-                if type(t) ~= "number" then error("Arena Env: FloatCurve time must be a number", 2) end
+                if type(t) ~= "number" then error("Astral: FloatCurve time must be a number", 2) end
                 local value = curveValue(keys, t)
                 recordCurveSample("FloatCurve:GetValueAtTime", t, {value}, 1)
                 return value
             end
             if ownerInfo and ownerInfo.class == "EulerRotationCurve" and info.key == "GetAnglesAtTime" then
                 local t = args[start]
-                if type(t) ~= "number" then error("Arena Env: EulerRotationCurve time must be a number", 2) end
+                if type(t) ~= "number" then error("Astral: EulerRotationCurve time must be a number", 2) end
                 local result = {}
                 for i, axis in ipairs({"X", "Y", "Z"}) do
                     local curve = curveAxis(owner, axis)
@@ -19744,7 +19744,7 @@ makeProxy = function(path, class, parent, key)
             end
             if ownerInfo and ownerInfo.class == "EulerRotationCurve" and info.key == "GetRotationAtTime" then
                 local t = args[start]
-                if type(t) ~= "number" then error("Arena Env: EulerRotationCurve time must be a number", 2) end
+                if type(t) ~= "number" then error("Astral: EulerRotationCurve time must be a number", 2) end
                 local values = {}
                 for _, axis in ipairs({"X", "Y", "Z"}) do
                     local curve = curveAxis(owner, axis)
@@ -19754,20 +19754,20 @@ makeProxy = function(path, class, parent, key)
                 local orderInfo = rotationOrder and proxyInfo[rotationOrder]
                 local order = orderInfo and orderInfo.enumItem and orderInfo.enumItem.enumType == "RotationOrder" and orderInfo.enumItem.name or (rotationOrder == nil and "XYZ" or nil)
                 if not order or not ({XYZ=true,XZY=true,YZX=true,YXZ=true,ZXY=true,ZYX=true})[order] then
-                    error("Arena Env: invalid EulerRotationCurve rotation order", 2)
+                    error("Astral: invalid EulerRotationCurve rotation order", 2)
                 end
                 local x,y,z=values.X,values.Y,values.Z
                 local cx,sx,cy,sy,cz,sz=math.cos(x),math.sin(x),math.cos(y),math.sin(y),math.cos(z),math.sin(z)
                 local axes = {X={1,0,0,0,cx,-sx,0,sx,cx},Y={cy,0,sy,0,1,0,-sy,0,cy},Z={cz,-sz,0,sz,cz,0,0,0,1}}
                 local matrix=composeRotation(composeRotation(axes[string.sub(order,1,1)],axes[string.sub(order,2,2)]),axes[string.sub(order,3,3)])
                 curveLimited = true
-                emit("-- Arena Env: EulerRotationCurve rotation uses simulated floating-point CFrame math")
+                emit("-- Astral: EulerRotationCurve rotation uses simulated floating-point CFrame math")
                 recordCurveSample("EulerRotationCurve:GetRotationAtTime matrix", t, matrix, 9)
                 return cframeInstance(0,0,0,matrix,"CFrame.new(" .. arguments(0,0,0,table.unpack(matrix)) .. ")")
             end
             if ownerInfo and ownerInfo.class == "Vector3Curve" and info.key == "GetValueAtTime" then
                 local t = args[start]
-                if type(t) ~= "number" then error("Arena Env: Vector3Curve time must be a number", 2) end
+                if type(t) ~= "number" then error("Astral: Vector3Curve time must be a number", 2) end
                 local result = {}
                 for i, axis in ipairs({"X","Y","Z"}) do
                     local curve = curveAxis(owner, axis)
@@ -19779,10 +19779,10 @@ makeProxy = function(path, class, parent, key)
             end
             if ownerInfo and (ownerInfo.class == "Vector3Curve" or ownerInfo.class == "EulerRotationCurve") and
                 (info.key == "X" or info.key == "Y" or info.key == "Z") then
-                if ownerInfo.destroyed then error("Arena Env: destroyed curve", 2) end
+                if ownerInfo.destroyed then error("Astral: destroyed curve", 2) end
                 local curve = curveAxis(owner, info.key)
                 if not curve then
-                    if trackedCount >= 16384 then instanceLimited = true; error("Arena Env: mock instance limit reached", 2) end
+                    if trackedCount >= 16384 then instanceLimited = true; error("Astral: mock instance limit reached", 2) end
                     curve = makeProxy(name, "FloatCurve")
                     local curveInfo = proxyInfo[curve]
                     curveInfo.treeTracked, curveInfo.name = true, info.key
@@ -19799,7 +19799,7 @@ makeProxy = function(path, class, parent, key)
                 if type(smooth) ~= "number" or smooth <= 0 or
                     (maxSpeed ~= nil and (type(maxSpeed) ~= "number" or maxSpeed < 0)) or
                     (dt ~= nil and (type(dt) ~= "number" or dt < 0)) then
-                    error("Arena Env: invalid SmoothDamp parameters", 2)
+                    error("Astral: invalid SmoothDamp parameters", 2)
                 end
                 maxSpeed, dt = maxSpeed or math.huge, dt or (1/60)
                 local function components(value)
@@ -19808,12 +19808,12 @@ makeProxy = function(path, class, parent, key)
                     if p and p.class == "Vector3" and p.valueObject then
                         return {p.properties.X,p.properties.Y,p.properties.Z}, true
                     end
-                    error("Arena Env: unsupported SmoothDamp value type", 2)
+                    error("Astral: unsupported SmoothDamp value type", 2)
                 end
                 local a, vector = components(current)
                 local b, targetVector = components(target)
                 local v, velocityVector = components(velocity)
-                if vector ~= targetVector or vector ~= velocityVector then error("Arena Env: mismatched SmoothDamp value types", 2) end
+                if vector ~= targetVector or vector ~= velocityVector then error("Astral: mismatched SmoothDamp value types", 2) end
                 local omega = 2 / math.max(smooth, 0.0001)
                 local x = omega * dt
                 local decay = 1 / (1 + x + 0.48*x*x + 0.235*x*x*x)
@@ -19831,7 +19831,7 @@ makeProxy = function(path, class, parent, key)
                     dot += (b[i]-a[i])*(out[i]-b[i])
                 end
                 if dot > 0 then for i=1,#a do out[i], nextVelocity[i] = b[i], 0 end end
-                emit("-- Arena Env: SmoothDamp uses a numerical approximation and a simulated frame time")
+                emit("-- Astral: SmoothDamp uses a numerical approximation and a simulated frame time")
                 if vector then return makeVector3(out[1],out[2],out[3]), makeVector3(nextVelocity[1],nextVelocity[2],nextVelocity[3]) end
                 return out[1], nextVelocity[1]
             end
@@ -19884,12 +19884,12 @@ makeProxy = function(path, class, parent, key)
                 and (info.key == "FindFirstDescendant" or info.key == "QueryDescendants") then
                 if info.key == "FindFirstDescendant" then
                     local wanted = args[start]
-                    if type(wanted) ~= "string" then error("Arena Env: descendant name must be a string", 2) end
+                    if type(wanted) ~= "string" then error("Astral: descendant name must be a string", 2) end
                     return findChild(owner, function(_, child) return nameOf(child) == wanted end, true)
                 end
                 local selector = args[start]
                 if type(selector) ~= "string" or selector == "" or #selector > 512 then
-                    error("Arena Env: QueryDescendants expects a selector string", 2)
+                    error("Astral: QueryDescendants expects a selector string", 2)
                 end
                 -- Selector subset payloads use: Class, .Tag, #Name,
                 -- Class.Tag, Class#Name and [Attribute] / [Attribute=value],
@@ -19908,7 +19908,7 @@ makeProxy = function(path, class, parent, key)
                             name = wantedName, attrName = attrName, attrValue = attrValue}
                     end
                 end
-                if #terms == 0 then error("Arena Env: invalid QueryDescendants selector", 2) end
+                if #terms == 0 then error("Astral: invalid QueryDescendants selector", 2) end
                 local result, seen = {}, {}
                 for _, child in ipairs(descendants(owner)) do
                     local childInfo = proxyInfo[child]
@@ -19949,7 +19949,7 @@ makeProxy = function(path, class, parent, key)
                     return descendants(owner)
                 elseif operation == "FindFirstChild" or operation == "WaitForChild" then
                     local wanted = args[start]
-                    if type(wanted) ~= "string" then error("Arena Env: child name must be a string", 2) end
+                    if type(wanted) ~= "string" then error("Astral: child name must be a string", 2) end
                     local found = findChild(owner, function(_, child) return nameOf(child) == wanted end,
                                      operation == "FindFirstChild" and args[start + 1] == true)
                     if found then return found end
@@ -19982,7 +19982,7 @@ makeProxy = function(path, class, parent, key)
                         if found then return found end
                     end
                     budgetCtl.noteMissingLookup("wait", wanted)
-                    emit("-- Arena Env: simulated WaitForChild timed out after "
+                    emit("-- Astral: simulated WaitForChild timed out after "
                         .. number(cap) .. " virtual second(s); returning nil, trace is partial")
                     return nil
                 elseif operation == "FindFirstChildOfClass" or operation == "FindFirstChildWhichIsA" then
@@ -20002,7 +20002,7 @@ makeProxy = function(path, class, parent, key)
                     return mockIsA(ownerInfo, args[start])
                 elseif operation == "IsDescendantOf" then
                     local wanted = canonical(args[start])
-                    if not proxyInfo[wanted] then error("Arena Env: ancestor must be a mock instance", 2) end
+                    if not proxyInfo[wanted] then error("Astral: ancestor must be a mock instance", 2) end
                     local current = ownerInfo.instanceParent
                     while current do
                         if current == wanted then return true end
@@ -20011,7 +20011,7 @@ makeProxy = function(path, class, parent, key)
                     return false
                 elseif operation == "SetAttribute" or operation == "GetAttribute" then
                     local key = args[start]
-                    if type(key) ~= "string" then error("Arena Env: invalid attribute name", 2) end
+                    if type(key) ~= "string" then error("Astral: invalid attribute name", 2) end
                     -- A client rejects attribute names over 100 chars,
                     -- starting with RBX, or holding characters other
                     -- than letters, digits and underscore.
@@ -20020,7 +20020,7 @@ makeProxy = function(path, class, parent, key)
                         or not string.match(key, "^[%w_]+$")) then
                         error("Invalid attribute name: " .. key, 2)
                     end
-                    if #key > 1024 then instanceLimited = true; error("Arena Env: attribute name limit", 2) end
+                    if #key > 1024 then instanceLimited = true; error("Astral: attribute name limit", 2) end
                     if operation == "GetAttribute" then
                         local attributeValue = ownerInfo.attributes[key]
                         if attributeValue == nil then
@@ -20061,11 +20061,11 @@ makeProxy = function(path, class, parent, key)
                         error(tostring(kind)
                             .. " is not a supported attribute type", 2)
                     end
-                    if valueType == "string" and #value > 4096 then instanceLimited = true; error("Arena Env: attribute size limit", 2) end
+                    if valueType == "string" and #value > 4096 then instanceLimited = true; error("Astral: attribute size limit", 2) end
                     if value ~= nil and ownerInfo.attributes[key] == nil then
                         local count = 0
                         for _ in next, ownerInfo.attributes do count += 1 end
-                        if count >= 128 then instanceLimited = true; error("Arena Env: attribute count limit", 2) end
+                        if count >= 128 then instanceLimited = true; error("Astral: attribute count limit", 2) end
                     end
                     local hadValue = ownerInfo.attributes[key] ~= nil
                     local previous = ownerInfo.attributes[key]
@@ -20152,7 +20152,7 @@ makeProxy = function(path, class, parent, key)
                     local function cloneTree(source, depth)
                         budget.count += 1
                         if budget.count > 1024 or depth > 64 then
-                            error("Arena Env: simulated Clone size limit", 2)
+                            error("Astral: simulated Clone size limit", 2)
                         end
                         local sourceInfo = proxyInfo[source]
                         local copy = makeProxy(fresh(), sourceInfo.class)
@@ -20184,7 +20184,7 @@ makeProxy = function(path, class, parent, key)
                     return cloned
                 elseif operation == "IsAncestorOf" then
                     local wanted = canonical(args[start])
-                    if not proxyInfo[wanted] then error("Arena Env: descendant must be a mock instance", 2) end
+                    if not proxyInfo[wanted] then error("Astral: descendant must be a mock instance", 2) end
                     local current = proxyInfo[wanted].instanceParent
                     while current do
                         if current == owner then return true end
@@ -20194,7 +20194,7 @@ makeProxy = function(path, class, parent, key)
                 elseif operation == "FindFirstAncestor" or operation == "FindFirstAncestorOfClass"
                     or operation == "FindFirstAncestorWhichIsA" then
                     local wanted = args[start]
-                    if type(wanted) ~= "string" then error("Arena Env: ancestor name/class must be a string", 2) end
+                    if type(wanted) ~= "string" then error("Astral: ancestor name/class must be a string", 2) end
                     local current = ownerInfo.instanceParent
                     while current do
                         local currentInfo = proxyInfo[current]
@@ -20211,7 +20211,7 @@ makeProxy = function(path, class, parent, key)
                     or operation == "GetAttributeChangedSignal" then
                     local wanted = args[start]
                     if type(wanted) ~= "string" or wanted == "" then
-                        error("Arena Env: " .. operation .. " expects a property/attribute name", 2)
+                        error("Astral: " .. operation .. " expects a property/attribute name", 2)
                     end
                     local storeName = operation == "GetPropertyChangedSignal"
                         and "propSignals" or "attrSignals"
@@ -20232,10 +20232,10 @@ makeProxy = function(path, class, parent, key)
                         -- pivot is known.
                         if not target or target.class ~= "Vector3"
                             or not target.valueObject then
-                            error("Arena Env: " .. operation .. " expects a Vector3", 2)
+                            error("Astral: " .. operation .. " expects a Vector3", 2)
                         end
                     elseif not target or target.class ~= "CFrame" or not target.position then
-                        error("Arena Env: PivotTo expects a CFrame", 2)
+                        error("Astral: PivotTo expects a CFrame", 2)
                     end
                     -- Current pivot, as GetPivot answers it, then every
                     -- descendant part moves by target * current^-1. Only
@@ -20358,7 +20358,7 @@ makeProxy = function(path, class, parent, key)
                     if player then
                         local pi = proxyInfo[player]
                         if profileName ~= "default" then
-                            local playerName = i == 1 and "LocalPlayer" or ("ArenaPlayer" .. i)
+                            local playerName = i == 1 and "LocalPlayer" or ("AstralPlayer" .. i)
                             pi.name = playerName
                             pi.properties.Name, pi.properties.DisplayName = playerName, playerName
                             pi.properties.UserId = i == 1 and 1001 or (1000 + i)
@@ -20560,7 +20560,7 @@ for _, name in ipairs({"DataModel", "ServiceProvider", "Instance", "PVInstance",
 end
 local instance = {}
 instance.new = function(class, parent)
-    if type(class) ~= "string" or #class > 256 then error("Arena Env: invalid mock instance class", 2) end
+    if type(class) ~= "string" or #class > 256 then error("Astral: invalid mock instance class", 2) end
     if not apiClasses[class] and not (budgetCtl.apiClass and budgetCtl.apiClass(class)) then
         fabricatedClasses += 1
         -- Auto-repair rerun: fabricate the unknown class (the
@@ -20575,7 +20575,7 @@ instance.new = function(class, parent)
         and __arena_repair_permissive_classes ~= true then
         error('Unable to create an Instance of type "' .. class .. '"', 2)
     end
-    if trackedCount >= 16384 then instanceLimited = true; error("Arena Env: mock instance limit reached", 2) end
+    if trackedCount >= 16384 then instanceLimited = true; error("Astral: mock instance limit reached", 2) end
     local name = fresh()
     local args = parent ~= nil and arguments(class, parent) or arguments(class)
     emitCall(name, "Instance.new", args, " --[[ simulated instance ]]", shapeOf(class))
@@ -20603,9 +20603,9 @@ end
 instance.fromExisting = function(source)
     local sourceInfo = proxyInfo[canonical(source)]
     if not sourceInfo or not sourceInfo.class or sourceInfo.valueObject then
-        error("Arena Env: Instance.fromExisting expects an instance", 2)
+        error("Astral: Instance.fromExisting expects an instance", 2)
     end
-    if trackedCount >= 16384 then instanceLimited = true; error("Arena Env: mock instance limit reached", 2) end
+    if trackedCount >= 16384 then instanceLimited = true; error("Astral: mock instance limit reached", 2) end
     local name = fresh()
     emitCall(name, "Instance.fromExisting", arguments(source),
         " --[[ simulated instance copy ]]", shapeOf(source))
@@ -20737,7 +20737,7 @@ cframeInstance = cframeValue
 local function checkFramePosition(value, name)
     local info = proxyInfo[value]
     if not info or info.class ~= "Vector3" or not info.valueObject then
-        error("Arena Env: " .. name .. " expects a simulated Vector3 position", 3)
+        error("Astral: " .. name .. " expects a simulated Vector3 position", 3)
     end
     return {info.properties.X, info.properties.Y, info.properties.Z}
 end
@@ -20781,7 +20781,7 @@ end
 local function checkFrame(value, name)
     local info = proxyInfo[value]
     if not info or info.class ~= "CFrame" or not info.valueObject or not info.position then
-        error("Arena Env: " .. name .. " expects a simulated CFrame", 3)
+        error("Astral: " .. name .. " expects a simulated CFrame", 3)
     end
     return info
 end
@@ -20811,18 +20811,18 @@ cframe.fromEulerAngles = function(x, y, z, order)
     local name = wanted and wanted.enumItem and wanted.enumItem.name or "XYZ"
     if name == "YXZ" then return cframe.fromEulerAnglesYXZ(x, y, z) end
     if name ~= "XYZ" then
-        error("Arena Env: simulated CFrame.fromEulerAngles order " .. tostring(name), 2)
+        error("Astral: simulated CFrame.fromEulerAngles order " .. tostring(name), 2)
     end
     return cframe.fromEulerAnglesXYZ(x, y, z)
 end
 cframe.fromAxisAngle = function(axis, angle)
     local a = proxyInfo[axis]
     if not a or a.class ~= "Vector3" or not a.valueObject then
-        error("Arena Env: CFrame.fromAxisAngle expects a simulated Vector3 axis", 2)
+        error("Astral: CFrame.fromAxisAngle expects a simulated Vector3 axis", 2)
     end
     local ux, uy, uz = a.properties.X, a.properties.Y, a.properties.Z
     local length = math.sqrt(ux*ux + uy*uy + uz*uz)
-    if length == 0 then error("Arena Env: CFrame.fromAxisAngle needs a non-zero axis", 2) end
+    if length == 0 then error("Astral: CFrame.fromAxisAngle needs a non-zero axis", 2) end
     ux, uy, uz = ux/length, uy/length, uz/length
     angle = checkedNumber(angle, "CFrame.fromAxisAngle")
     local c, s, t = math.cos(angle), math.sin(angle), 1 - math.cos(angle)
@@ -20835,7 +20835,7 @@ end
 cframe.fromMatrix = function(position, right, up)
     local p, r, u = checkFramePosition(position, "CFrame.fromMatrix"), proxyInfo[right], proxyInfo[up]
     if not r or r.class ~= "Vector3" or not r.valueObject or not u or u.class ~= "Vector3" or not u.valueObject then
-        error("Arena Env: CFrame.fromMatrix expects simulated Vector3 columns", 2)
+        error("Astral: CFrame.fromMatrix expects simulated Vector3 columns", 2)
     end
     local rx, ry, rz = r.properties.X, r.properties.Y, r.properties.Z
     local ux, uy, uz = u.properties.X, u.properties.Y, u.properties.Z
@@ -20851,20 +20851,20 @@ cframe.lookAt = function(origin, target, up)
     local o, t = checkFramePosition(origin, "CFrame.lookAt"), checkFramePosition(target, "CFrame.lookAt")
     local fx, fy, fz = t[1] - o[1], t[2] - o[2], t[3] - o[3]
     local length = math.sqrt(fx*fx + fy*fy + fz*fz)
-    if length == 0 then error("Arena Env: CFrame.lookAt needs distinct points", 2) end
+    if length == 0 then error("Astral: CFrame.lookAt needs distinct points", 2) end
     fx, fy, fz = fx/length, fy/length, fz/length
     local ux, uy, uz = 0, 1, 0
     local upInfo = up ~= nil and proxyInfo[up] or nil
     if up ~= nil then
         if not upInfo or upInfo.class ~= "Vector3" or not upInfo.valueObject then
-            error("Arena Env: CFrame.lookAt up vector must be a simulated Vector3", 2)
+            error("Astral: CFrame.lookAt up vector must be a simulated Vector3", 2)
         end
         ux, uy, uz = upInfo.properties.X, upInfo.properties.Y, upInfo.properties.Z
     end
     -- Right = forward × up, then Up = Right × forward.
     local rx, ry, rz = fy*uz - fz*uy, fz*ux - fx*uz, fx*uy - fy*ux
     local rlen = math.sqrt(rx*rx + ry*ry + rz*rz)
-    if rlen == 0 then error("Arena Env: CFrame.lookAt up vector is parallel to the look direction", 2) end
+    if rlen == 0 then error("Astral: CFrame.lookAt up vector is parallel to the look direction", 2) end
     rx, ry, rz = rx/rlen, ry/rlen, rz/rlen
     local nx, ny, nz = ry*fz - rz*fy, rz*fx - rx*fz, rx*fy - ry*fx
     return cframeValue(o[1], o[2], o[3], {
@@ -21139,7 +21139,7 @@ path2dOperation = function(info, operation, ...)
             copied[i] = copyPoint(point.point)
         end
         info.pathPoints = copied
-        emit("-- Arena Env: captured all Path2D control points; offline curve position is evaluated per UDim2 component, length/bounds are offset approximations")
+        emit("-- Astral: captured all Path2D control points; offline curve position is evaluated per UDim2 component, length/bounds are offset approximations")
         return nil
     end
     local points = info.pathPoints
@@ -21242,7 +21242,7 @@ path2dOperation = function(info, operation, ...)
     end
     if operation == "GetLength" then
         local _, total = budgetCtl.pathArcTable(points)
-        emit("-- Arena Env: Path2D curve length uses a 128-segment approximation per segment")
+        emit("-- Astral: Path2D curve length uses a 128-segment approximation per segment")
         return total
     end
     local minx,maxx=curveBounds(points,1)
@@ -21584,7 +21584,7 @@ do
             local n = tonumber(count)
             if type(text) == "string" and n and n > 0 and #text > 0
                 and #text * math.floor(n) > 1048576 then
-                emit("-- Arena Env: string.rep allocation clamped to 1MiB (requested "
+                emit("-- Astral: string.rep allocation clamped to 1MiB (requested "
                     .. tostring(math.floor(n)) .. " repetitions)")
                 return nativeRep(text, math.floor(1048576 / #text))
             end
@@ -21888,7 +21888,7 @@ do
         local function allocNote(what, requested, cap)
             if allocNotes >= 8 then return end
             allocNotes += 1
-            emit("-- Arena Env: " .. what .. " allocation clamped to "
+            emit("-- Astral: " .. what .. " allocation clamped to "
                 .. tostring(cap) .. " (requested " .. tostring(requested) .. ")")
         end
         if type(env.buffer) == "table" and type(base.buffer) == "table"
@@ -22122,7 +22122,7 @@ budgetCtl.protoRecord = function(unitId, descriptor, depth)
         if budgetCtl.protoCount >= 262144 then
             if not budgetCtl.protoLimited then
                 budgetCtl.protoLimited = true
-                emit("-- Arena Env: proto registry limit reached; later protos are not introspectable")
+                emit("-- Astral: proto registry limit reached; later protos are not introspectable")
             end
             return nil
         end
@@ -22172,7 +22172,7 @@ budgetCtl.registerClosure = function(fn, getUps, setUp, constants, protoInfo, is
     if budgetCtl.closureCount >= 262144 then
         if not budgetCtl.closureLimited then
             budgetCtl.closureLimited = true
-            emit("-- Arena Env: closure registry limit reached; later closures are not introspectable")
+            emit("-- Astral: closure registry limit reached; later closures are not introspectable")
         end
         return fn
     end
@@ -22225,7 +22225,7 @@ budgetCtl.protoPlaceholder = function(record)
     -- completing it is visible through an already-handed-out placeholder.
     local constants = record.constants
     local orig = function()
-        error("Arena Env: proto closure has no active instance; its parent has not run", 2)
+        error("Astral: proto closure has no active instance; its parent has not run", 2)
     end
     local cell = {orig = orig, hook = nil, getUps = nil, setUp = nil,
         constants = constants, proto = record, nups = record.nups,
@@ -22287,7 +22287,7 @@ makeInstanceHandle = function(target)
     local canonicalTarget = target ~= nil and canonical(target) or nil
     local targetInfo = canonicalTarget and proxyInfo[canonicalTarget]
     if canonicalTarget ~= nil and (not targetInfo or not targetInfo.class or targetInfo.valueObject) then
-        error("Arena Env: InstanceHandle expects a mock instance or nil", 2)
+        error("Astral: InstanceHandle expects a mock instance or nil", 2)
     end
     local identity = emptyHandleIdentity
     if targetInfo then
@@ -22302,11 +22302,11 @@ makeInstanceHandle = function(target)
 end
 env.InstanceHandle = {new = makeInstanceHandle}
 env.FloatCurveKey = {new = function(time, value, interpolation)
-    if type(time) ~= "number" or type(value) ~= "number" then error("Arena Env: FloatCurveKey expects time and value", 2) end
+    if type(time) ~= "number" or type(value) ~= "number" then error("Astral: FloatCurveKey expects time and value", 2) end
     if interpolation == nil then interpolation = env.Enum.KeyInterpolationMode.Cubic end
     local mode = proxyInfo[interpolation]
     if not mode or not mode.enumItem or mode.enumItem.enumType ~= "KeyInterpolationMode" or not ({Linear=true,Constant=true,Cubic=true})[mode.enumItem.name] then
-        error("Arena Env: invalid FloatCurve interpolation mode", 2)
+        error("Astral: invalid FloatCurve interpolation mode", 2)
     end
     local key = makeProxy("FloatCurveKey.new(" .. arguments(time,value,interpolation) .. ")", "FloatCurveKey")
     local info = proxyInfo[key]
@@ -22376,7 +22376,7 @@ budgetCtl.datatypeArith = function(operation, left, right)
             local x, y = proxyInfo[li.properties.X].properties, proxyInfo[li.properties.Y].properties
             return udim2.new(-x.Scale, -x.Offset, -y.Scale, -y.Offset)
         end
-        error("Arena Env: attempt to perform arithmetic (unm) on simulated " .. tostring(li and li.class), 2)
+        error("Astral: attempt to perform arithmetic (unm) on simulated " .. tostring(li and li.class), 2)
     end
     -- CFrame +/- Vector3 translates; CFrame * ... is handled by __mul.
     if li and li.class == "CFrame" and li.valueObject and li.position
@@ -22414,7 +22414,7 @@ budgetCtl.datatypeArith = function(operation, left, right)
         end
         if info and type(scalar) == "number" then
             if operation == "div" and flipped then
-                error("Arena Env: attempt to divide a number by a simulated " .. info.class, 2)
+                error("Astral: attempt to divide a number by a simulated " .. info.class, 2)
             end
             local factor = operation == "mul" and scalar or 1 / scalar
             local q = info.properties
@@ -22439,7 +22439,7 @@ budgetCtl.datatypeArith = function(operation, left, right)
         elseif ri and ri.class == "UDim" and ri.valueObject then info, scalar, flipped = ri, left, true end
         if info and type(scalar) == "number" then
             if operation == "div" and flipped then
-                error("Arena Env: attempt to divide a number by a simulated UDim", 2)
+                error("Astral: attempt to divide a number by a simulated UDim", 2)
             end
             local factor = operation == "mul" and scalar or 1 / scalar
             return udim.new(info.properties.Scale * factor, info.properties.Offset * factor)
@@ -22467,7 +22467,7 @@ budgetCtl.datatypeArith = function(operation, left, right)
         end
         if type(scalar) == "number" then
             if operation == "div" and flipped then
-                error("Arena Env: attempt to divide a number by a simulated " .. info.class, 2)
+                error("Astral: attempt to divide a number by a simulated " .. info.class, 2)
             end
             local factor = operation == "mul" and scalar or 1 / scalar
             local q = info.properties
@@ -22482,7 +22482,7 @@ budgetCtl.datatypeArith = function(operation, left, right)
         or componentwise("Vector2int16", {"X", "Y"},
             function(x, y) return env.Vector2int16.new(x, y) end)
     if intResult then return intResult end
-    error("Arena Env: unsupported simulated arithmetic (" .. operation .. ") on "
+    error("Astral: unsupported simulated arithmetic (" .. operation .. ") on "
         .. tostring(li and li.class or type(left)) .. " and "
         .. tostring(ri and ri.class or type(right)), 2)
 end
@@ -22493,7 +22493,7 @@ if __arena_psu_trace == true then
     env.ColorSequenceKeypoint = {new=function(time, value)
         local colorInfo = proxyInfo[value]
         if type(time) ~= "number" or time ~= time or time < 0 or time > 1 or not colorInfo or colorInfo.class ~= "Color3" then
-            error("Arena Env: unsupported simulated ColorSequenceKeypoint", 2)
+            error("Astral: unsupported simulated ColorSequenceKeypoint", 2)
         end
         local expression = "ColorSequenceKeypoint.new(" .. arguments(time, value) .. ")"
         record({kind="invoke",name="ColorSequenceKeypoint.new",args=arguments(time,value),note="simulated value"})
@@ -22501,19 +22501,19 @@ if __arena_psu_trace == true then
     end}
     env.ColorSequence = {new=function(points)
         if type(points) ~= "table" or proxyInfo[points] or #points < 2 or #points > 32 then
-            error("Arena Env: unsupported simulated ColorSequence", 2)
+            error("Astral: unsupported simulated ColorSequence", 2)
         end
         local copy, previous = {}, -1
         for i=1,#points do
             local item=points[i]
             local info=proxyInfo[item]
             if not info or info.class ~= "ColorSequenceKeypoint" or info.properties.Time <= previous then
-                error("Arena Env: unsupported simulated ColorSequence keypoints", 2)
+                error("Astral: unsupported simulated ColorSequence keypoints", 2)
             end
             previous=info.properties.Time; copy[i]=item
         end
         if proxyInfo[copy[1]].properties.Time ~= 0 or previous ~= 1 then
-            error("Arena Env: unsupported simulated ColorSequence endpoints", 2)
+            error("Astral: unsupported simulated ColorSequence endpoints", 2)
         end
         local expression = "ColorSequence.new(" .. arguments(points) .. ")"
         record({kind="invoke",name="ColorSequence.new",args=arguments(points),note="simulated value"})
@@ -22717,7 +22717,7 @@ budgetCtl.activatePhysics = function(object, velocityY)
         budgetCtl.physicsParts[object] = true
         if not budgetCtl.physicsNoted then
             budgetCtl.physicsNoted = true
-            emit("-- Arena Env: bounded gravity simulation for explicitly unanchored parts and jumping characters; no part-part collisions are simulated")
+            emit("-- Astral: bounded gravity simulation for explicitly unanchored parts and jumping characters; no part-part collisions are simulated")
         end
     end
 end
@@ -23115,7 +23115,7 @@ function budgetCtl.locomotionWait(humanoid, key)
             return state.results[generation]
         end
     end
-    emit("-- Arena Env: MoveToFinished:Wait bound reached; returning false, trace is partial")
+    emit("-- Astral: MoveToFinished:Wait bound reached; returning false, trace is partial")
     return false
 end
 budgetCtl.onPropertyWrite = function(object, key, value)
@@ -23719,7 +23719,7 @@ function budgetCtl.tweenFinish(object, statusName)
             local ok, err = pcall(state.callback,
                 env.Enum.TweenStatus[statusName])
             if not ok then
-                emit("-- Arena Env: simulated GUI tween callback error: "
+                emit("-- Astral: simulated GUI tween callback error: "
                     .. tostring(err):gsub("[\r\n]+", " "))
             end
         end
@@ -23889,7 +23889,7 @@ function budgetCtl.tweenWaitTime(object, key)
 end
 function budgetCtl.tweenCreate(name, target, infoArg, goals)
     if not proxyInfo[target] or type(goals) ~= "table" then
-        error("Arena Env: TweenService:Create expects an instance, TweenInfo and a goal table", 3)
+        error("Astral: TweenService:Create expects an instance, TweenInfo and a goal table", 3)
     end
     local infoProps = proxyInfo[infoArg] and proxyInfo[infoArg].properties
     if infoArg ~= nil and not (proxyInfo[infoArg]
@@ -24417,7 +24417,7 @@ end
 budgetCtl.modelScaleTo = function(object, scale)
     if type(scale) ~= "number" or scale ~= scale or scale <= 0
         or scale == math.huge then
-        error("Arena Env: ScaleTo expects a positive finite number", 2)
+        error("Astral: ScaleTo expects a positive finite number", 2)
     end
     local info = proxyInfo[canonical(object)]
     local factor = scale / (info.modelScale or 1)
@@ -25202,7 +25202,7 @@ local function casDispatch(input, stateName)
         local ok, result = pcall(match.entry.fn, match.name,
             env.Enum.UserInputState[stateName], input)
         if not ok then
-            emit("-- Arena Env: simulated context action handler error: "
+            emit("-- Astral: simulated context action handler error: "
                 .. tostring(result):gsub("[%z\1-\31]", " "))
         elseif enumName(result, "ContextActionResult") == "Sink" then
             sink = true
@@ -26829,7 +26829,7 @@ end
 budgetCtl.vectorArg = function(value, what)
     local info = proxyInfo[value]
     if not info or info.class ~= "Vector3" then
-        error("Arena Env: " .. what .. " expects a Vector3", 3)
+        error("Astral: " .. what .. " expects a Vector3", 3)
     end
     return {info.properties.X, info.properties.Y, info.properties.Z}
 end
@@ -26891,7 +26891,7 @@ budgetCtl.spherecast = function(origin, radius, direction, params)
     local d = budgetCtl.vectorArg(direction, "Spherecast direction")
     radius = tonumber(radius)
     if not radius or radius < 0 then
-        error("Arena Env: Spherecast expects a non-negative radius", 3)
+        error("Astral: Spherecast expects a non-negative radius", 3)
     end
     if radius == 0 then return budgetCtl.raycast(origin, direction, params) end
     local length = math.sqrt(d[1] ^ 2 + d[2] ^ 2 + d[3] ^ 2)
@@ -26966,7 +26966,7 @@ end
 budgetCtl.blockcast = function(frame, size, direction, params, exclude)
     local frameInfo = proxyInfo[frame]
     if not frameInfo or not frameInfo.position then
-        error("Arena Env: Blockcast expects a CFrame", 3)
+        error("Astral: Blockcast expects a CFrame", 3)
     end
     local sizeVec = budgetCtl.vectorArg(size, "Blockcast size")
     local d = budgetCtl.vectorArg(direction, "Blockcast direction")
@@ -27212,7 +27212,7 @@ budgetCtl.terrainOp = function(op, args, start)
     local function frameArg(value, what)
         local info = proxyInfo[value]
         if not info or not info.position then
-            error("Arena Env: Terrain:" .. what .. " expects a CFrame", 4)
+            error("Astral: Terrain:" .. what .. " expects a CFrame", 4)
         end
         local rotation = info.rotation
         local axes = rotation and {
@@ -27225,7 +27225,7 @@ budgetCtl.terrainOp = function(op, args, start)
     local function sizeArg(value, what)
         local v = budgetCtl.vectorArg(value, "Terrain:" .. what .. " size")
         if v[1] <= 0 or v[2] <= 0 or v[3] <= 0 then
-            error("Arena Env: Terrain:" .. what
+            error("Astral: Terrain:" .. what
                 .. " expects a positive size", 4)
         end
         return {v[1] / 2, v[2] / 2, v[3] / 2}
@@ -27234,7 +27234,7 @@ budgetCtl.terrainOp = function(op, args, start)
         local info = proxyInfo[value]
         if not info or not info.enumItem
             or info.enumItem.enumType ~= "Material" then
-            error("Arena Env: Terrain:" .. what
+            error("Astral: Terrain:" .. what
                 .. " expects an Enum.Material", 4)
         end
         return value, info.enumItem.name
@@ -27351,7 +27351,7 @@ budgetCtl.terrainOp = function(op, args, start)
         if #budgetCtl.terrainSolids >= budgetCtl.terrainSolidCap then
             if not budgetCtl.terrainCapNoted then
                 budgetCtl.terrainCapNoted = true
-                emit("-- Arena Env: terrain solid cap reached; further fills are dropped in this simulation")
+                emit("-- Astral: terrain solid cap reached; further fills are dropped in this simulation")
             end
             return
         end
@@ -27374,7 +27374,7 @@ budgetCtl.terrainOp = function(op, args, start)
             "Terrain:FillBall centre")
         local radius = tonumber(args[start + 1])
         if not radius or radius <= 0 then
-            error("Arena Env: Terrain:FillBall expects a positive radius", 3)
+            error("Astral: Terrain:FillBall expects a positive radius", 3)
         end
         local material, name = materialArg(args[start + 2], op)
         addSolid({kind = "Ball", center = center,
@@ -27386,7 +27386,7 @@ budgetCtl.terrainOp = function(op, args, start)
         local height, radius = tonumber(args[start + 1]),
             tonumber(args[start + 2])
         if not height or height <= 0 or not radius or radius <= 0 then
-            error("Arena Env: Terrain:FillCylinder expects positive height and radius", 3)
+            error("Astral: Terrain:FillCylinder expects positive height and radius", 3)
         end
         local material, name = materialArg(args[start + 3], op)
         -- Cylinder solids run along local X; permute so that axis is
@@ -27399,7 +27399,7 @@ budgetCtl.terrainOp = function(op, args, start)
     elseif op == "FillRegion" then
         local region = proxyInfo[args[start]]
         if not region or not region.regionMin then
-            error("Arena Env: Terrain:FillRegion expects a Region3", 3)
+            error("Astral: Terrain:FillRegion expects a Region3", 3)
         end
         local material, name = materialArg(args[start + 2], op)
         local lo, hi = region.regionMin, region.regionMax
@@ -27413,10 +27413,10 @@ budgetCtl.terrainOp = function(op, args, start)
     elseif op == "ReadVoxels" or op == "WriteVoxels" then
         local region = proxyInfo[args[start]]
         if not region or not region.regionMin then
-            error("Arena Env: Terrain:" .. op .. " expects a Region3", 3)
+            error("Astral: Terrain:" .. op .. " expects a Region3", 3)
         end
         if tonumber(args[start + 1]) ~= 4 then
-            error("Arena Env: Terrain:" .. op
+            error("Astral: Terrain:" .. op
                 .. " resolution must be 4", 3)
         end
         local lo, hi = region.regionMin, region.regionMax
@@ -27426,7 +27426,7 @@ budgetCtl.terrainOp = function(op, args, start)
                 math.floor((hi[axis] - lo[axis]) / 4 + 0.5))
         end
         if dims[1] * dims[2] * dims[3] > 32768 then
-            error("Arena Env: Terrain:" .. op
+            error("Astral: Terrain:" .. op
                 .. " region exceeds the simulated voxel bound", 3)
         end
         local function voxelCenter(x, y, z)
@@ -27458,7 +27458,7 @@ budgetCtl.terrainOp = function(op, args, start)
         end
         local materials, occupancies = args[start + 2], args[start + 3]
         if type(materials) ~= "table" or type(occupancies) ~= "table" then
-            error("Arena Env: Terrain:WriteVoxels expects material and occupancy tables", 3)
+            error("Astral: Terrain:WriteVoxels expects material and occupancy tables", 3)
         end
         for x = 1, dims[1] do
             for y = 1, dims[2] do
@@ -27516,7 +27516,7 @@ do
     local OF_DEF = {1,1,1,1,1,1,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,-1,-1,-1,-1,-1}
 
     local function fail(message)
-        error("Arena Env: zstd " .. message, 3)
+        error("Astral: zstd " .. message, 3)
     end
     local function bytesToString(bytes)
         local parts = {}
@@ -27890,7 +27890,7 @@ do
 
     budgetCtl.zstdDecompress = function(data)
         if #data > 8388608 then
-            error("Arena Env: EncodingService input limit", 3)
+            error("Astral: EncodingService input limit", 3)
         end
         local function u32(pos)
             if pos + 3 > #data then fail("truncated frame") end
@@ -29035,7 +29035,7 @@ do
 
     budgetCtl.zstdCompress = function(data)
         if #data > 4194304 then
-            error("Arena Env: EncodingService input limit", 3)
+            error("Astral: EncodingService input limit", 3)
         end
         local size = #data
         local out = {"\40\181\47\253"}
@@ -29152,7 +29152,7 @@ color.fromHex = function(hex)
     if string.match(digits, "^%x%x%x$") then
         digits = string.gsub(digits, "(%x)", "%1%1")
     end
-    if not string.match(digits, "^%x%x%x%x%x%x$") then error("Arena Env: invalid Color3 hex value", 2) end
+    if not string.match(digits, "^%x%x%x%x%x%x$") then error("Astral: invalid Color3 hex value", 2) end
     return makeColor(tonumber(string.sub(digits, 1, 2), 16) / 255,
         tonumber(string.sub(digits, 3, 4), 16) / 255,
         tonumber(string.sub(digits, 5, 6), 16) / 255, "fromHex", hex)
@@ -29188,14 +29188,14 @@ env.Rect = {new = function(a, b, c, d)
         max = vector2.new(checkedNumber(c, "Rect.new"), checkedNumber(d, "Rect.new"))
     end
     if not proxyInfo[max] or proxyInfo[max].class ~= "Vector2" then
-        error("Arena Env: Rect.new expects Vector2 corners or four numbers", 2)
+        error("Astral: Rect.new expects Vector2 corners or four numbers", 2)
     end
     return valueProxy("Rect.new(" .. arguments(a, b, c, d) .. ")", "Rect", {Min = min, Max = max})
 end}
 env.Region3 = {new = function(min, max)
     local a, b = proxyInfo[min], proxyInfo[max]
     if not a or a.class ~= "Vector3" or not b or b.class ~= "Vector3" then
-        error("Arena Env: Region3.new expects Vector3 corners", 2)
+        error("Astral: Region3.new expects Vector3 corners", 2)
     end
     local size = makeVector3(math.abs(b.properties.X - a.properties.X),
         math.abs(b.properties.Y - a.properties.Y), math.abs(b.properties.Z - a.properties.Z))
@@ -29216,7 +29216,7 @@ env.Ray = {new = function(origin, direction)
     if direction == nil then direction = makeVector3(0, 0, 0) end
     local a, b = proxyInfo[origin], proxyInfo[direction]
     if not a or a.class ~= "Vector3" or not b or b.class ~= "Vector3" then
-        error("Arena Env: Ray.new expects Vector3 origin and direction", 2)
+        error("Astral: Ray.new expects Vector3 origin and direction", 2)
     end
     return valueProxy("Ray.new(" .. arguments(origin, direction) .. ")", "Ray",
         {Origin = origin, Direction = direction})
@@ -29228,7 +29228,7 @@ local function enumFlagSet(class, enumType, names)
         for _, item in ipairs({...}) do
             local info = proxyInfo[item]
             if not info or not info.enumItem or info.enumItem.enumType ~= enumType then
-                error("Arena Env: " .. class .. ".new expects Enum." .. enumType .. " values", 2)
+                error("Astral: " .. class .. ".new expects Enum." .. enumType .. " values", 2)
             end
             properties[info.enumItem.name] = true
         end
@@ -29281,7 +29281,7 @@ env.NumberSequence = {new = function(value, second)
     elseif type(value) == "table" and not proxyInfo[value] then
         keypoints = value
     else
-        error("Arena Env: NumberSequence.new expects a number or keypoints", 2)
+        error("Astral: NumberSequence.new expects a number or keypoints", 2)
     end
     -- An omitted second endpoint must not serialise as a literal nil in
     -- the value expression scripts read back through tostring.
@@ -29293,7 +29293,7 @@ if not env.ColorSequenceKeypoint then
     env.ColorSequenceKeypoint = {new = function(time, value)
         local info = proxyInfo[value]
         if type(time) ~= "number" or not info or info.class ~= "Color3" then
-            error("Arena Env: ColorSequenceKeypoint.new expects time and Color3", 2)
+            error("Astral: ColorSequenceKeypoint.new expects time and Color3", 2)
         end
         return valueProxy("ColorSequenceKeypoint.new(" .. arguments(time, value) .. ")",
             "ColorSequenceKeypoint", {Time = time, Value = value})
@@ -29305,7 +29305,7 @@ if not env.ColorSequenceKeypoint then
             local tail = value
             if second ~= nil then
                 if not proxyInfo[second] or proxyInfo[second].class ~= "Color3" then
-                    error("Arena Env: ColorSequence.new expects a Color3 or keypoints", 2)
+                    error("Astral: ColorSequence.new expects a Color3 or keypoints", 2)
                 end
                 tail = second
             end
@@ -29313,7 +29313,7 @@ if not env.ColorSequenceKeypoint then
         elseif type(value) == "table" and not proxyInfo[value] then
             keypoints = value
         else
-            error("Arena Env: ColorSequence.new expects a Color3 or keypoints", 2)
+            error("Astral: ColorSequence.new expects a Color3 or keypoints", 2)
         end
         return valueProxy("ColorSequence.new("
             .. (second == nil and arguments(value) or arguments(value, second)) .. ")",
@@ -29457,7 +29457,7 @@ env.SharedTable = {
             local count = 0
             for key, value in pairs(source) do
                 count += 1
-                if count > 4096 then error("Arena Env: SharedTable size limit", 2) end
+                if count > 4096 then error("Astral: SharedTable size limit", 2) end
                 out[key] = value
             end
         elseif source ~= nil then
@@ -29629,7 +29629,7 @@ do
         local info = proxyInfo[value]
         if not info or (info.class ~= "Vector3" and info.class ~= "vector")
             or not info.valueObject then
-            error("Arena Env: vector." .. name .. " expects a vector value", 3)
+            error("Astral: vector." .. name .. " expects a vector value", 3)
         end
         return info.properties.X, info.properties.Y, info.properties.Z
     end
@@ -30333,12 +30333,12 @@ local function installDecodeSurface(simulated)
     local function cryptEncrypt(data, key, iv, mode)
         simulated("crypt.encrypt")
         data = tostring(data)
-        if #data > 1048576 then error("Arena Env: crypt input limit", 2) end
+        if #data > 1048576 then error("Astral: crypt input limit", 2) end
         local keyBytes = cryptKeyBytes(key, {[16]=true, [24]=true, [32]=true})
         if not keyBytes then
             -- Some executors derive a 32-byte key from any string; mirror that
             -- with SHA-256 of the key text, labelled in the trace.
-            emit("-- Arena Env: crypt key derived with SHA-256 (not 16/24/32 bytes)")
+            emit("-- Astral: crypt key derived with SHA-256 (not 16/24/32 bytes)")
             local hex = sha256Hex(tostring(key or ""))
             local bytes = {}
             for i = 1, 64, 2 do bytes[#bytes + 1] = string.char(tonumber(string.sub(hex, i, i + 1), 16)) end
@@ -30370,9 +30370,9 @@ local function installDecodeSurface(simulated)
         local cipher = base64Decode(tostring(data))
         if #cipher == 0 or #cipher % 16 ~= 0 then
             cipher = tostring(data)
-            if #cipher % 16 ~= 0 then error("Arena Env: crypt ciphertext is not block aligned", 2) end
+            if #cipher % 16 ~= 0 then error("Astral: crypt ciphertext is not block aligned", 2) end
         end
-        if #cipher > 1048576 then error("Arena Env: crypt input limit", 2) end
+        if #cipher > 1048576 then error("Astral: crypt input limit", 2) end
         local keyBytes = cryptKeyBytes(key, {[16]=true, [24]=true, [32]=true})
         if not keyBytes then
             local hex = sha256Hex(tostring(key or ""))
@@ -30417,7 +30417,7 @@ local function installDecodeSurface(simulated)
         end
         name = string.gsub(name, "-", "")
         local text = tostring(data)
-        if #text > 1048576 then error("Arena Env: crypt.hash input limit", 2) end
+        if #text > 1048576 then error("Astral: crypt.hash input limit", 2) end
         if name == "sha256" then return sha256Hex(text) end
         if name == "sha224" then
             return sha256Hex(text,
@@ -30434,7 +30434,7 @@ local function installDecodeSurface(simulated)
                  {0xc1059ed8,0x367cd507,0x3070dd17,0xf70e5939,
                   0xffc00b31,0x68581511,0x64f98fa7,0xbefa4fa4}}, 96)
         end
-        error("Arena Env: crypt.hash algorithm " .. name .. " is not simulated", 2)
+        error("Astral: crypt.hash algorithm " .. name .. " is not simulated", 2)
     end
     budgetCtl.cryptCustom = function(algorithm, data, key, iv, mode)
         simulated("crypt.custom", quote(tostring(algorithm)))
@@ -30447,7 +30447,7 @@ local function installDecodeSurface(simulated)
         if string.sub(name, 1, 3) == "aes" then
             return cryptEncrypt(data, key, iv, mode)
         end
-        error("Arena Env: crypt.custom algorithm " .. name .. " is not simulated", 2)
+        error("Astral: crypt.custom algorithm " .. name .. " is not simulated", 2)
     end
     budgetCtl.cryptDerive = function(password, salt, iterations, keyLength)
         simulated("crypt.derive")
@@ -30665,11 +30665,11 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     local executorVersion = __arena_executor_version
     if type(executorVersion) ~= "string" or executorVersion == "" then executorVersion = "1.0.0" end
     if type(executorName) == "string" and executorName ~= "" then
-        emit("-- Arena Env: the executor surface answers as " .. quote(executorName) .. " "
+        emit("-- Astral: the executor surface answers as " .. quote(executorName) .. " "
             .. quote(executorVersion) .. "; this is a simulated profile for observing the file, "
             .. "not the client that name belongs to")
     else
-        emit("-- Arena Env: the file uses executor APIs (writefile/hookfunction/gethui/request "
+        emit("-- Astral: the file uses executor APIs (writefile/hookfunction/gethui/request "
             .. "shape); that executor API surface is simulated here and answers as "
             .. "\"Delta\" \"1.0.0\", a simulated profile for observing the file, "
             .. "not the client that name belongs to")
@@ -30683,9 +30683,9 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         simulatedSeen[name] = count
         if count <= 8 then
             record({kind="executor_call", name=name, args=detail or "", note="simulated; no real executor effect",
-                text="-- Arena Env: " .. name .. "(" .. (detail or "") .. ") simulated"})
+                text="-- Astral: " .. name .. "(" .. (detail or "") .. ") simulated"})
         elseif count == 9 then
-            emit("-- Arena Env: further " .. name .. " calls are simulated and not printed")
+            emit("-- Astral: further " .. name .. " calls are simulated and not printed")
         end
     end
     -- Dynamic content the payload produces (file bodies, clipboard text,
@@ -30698,7 +30698,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         if #text == 0 then return end
         budgetCtl.contentCaptures += 1
         if not validUtf8(text) or string.find(text, "[%z\1-\8\11\12\14-\31\127]") then
-            emit("-- Arena Env: " .. kind .. " content captured as " .. tostring(#text)
+            emit("-- Astral: " .. kind .. " content captured as " .. tostring(#text)
                 .. " byte(s); binary content not echoed")
             return
         end
@@ -30708,7 +30708,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         while string.find(captured, "]" .. equals .. "]", 1, true) do equals ..= "=" end
         record({kind="dynamic_capture", name=kind, shape="string:" .. tostring(#text),
             note=(#text > #captured and "excerpt truncated" or "complete capture"),
-            text="--[" .. equals .. "[ Arena Env: " .. kind .. " content captured"
+            text="--[" .. equals .. "[ Astral: " .. kind .. " content captured"
                 .. (detail and (" (" .. detail .. ")") or "")
                 .. (#text > #captured and "; truncated" or "") .. "\n" .. captured
                 .. "\n]" .. equals .. "]"})
@@ -30786,7 +30786,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.checkclosure = env.isexecutorclosure
     budgetCtl.cclosureWrappers = budgetCtl.cclosureWrappers or setmetatable({}, {__mode = "k"})
     env.newcclosure = function(fn)
-        if type(fn) ~= "function" then error("Arena Env: newcclosure expects a function", 2) end
+        if type(fn) ~= "function" then error("Astral: newcclosure expects a function", 2) end
         simulated("newcclosure")
         local wrapper = function(...) return fn(...) end
         budgetCtl.cclosureWrappers[wrapper] = true
@@ -30795,7 +30795,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     end
     env.clonefunction = function(fn)
         if type(fn) ~= "function" then
-            error("Arena Env: clonefunction expects a function", 2)
+            error("Astral: clonefunction expects a function", 2)
         end
         simulated("clonefunction")
         -- A clone of print/warn is unhooked in a client: it reaches the
@@ -30866,7 +30866,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.hookfunction = function(fn, hook)
         simulated("hookfunction")
         if type(fn) ~= "function" or type(hook) ~= "function" then
-            error("Arena Env: hookfunction expects two functions", 2)
+            error("Astral: hookfunction expects two functions", 2)
         end
         -- print/warn keep a stable dispatcher identity (see env.print
         -- below): the hook is installed in its slot instead of replacing
@@ -30967,10 +30967,10 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.hookmetamethod = function(object, name, hook)
         simulated("hookmetamethod", quote(tostring(name)))
         if type(name) ~= "string" then
-            error("Arena Env: hookmetamethod expects a metamethod name", 2)
+            error("Astral: hookmetamethod expects a metamethod name", 2)
         end
         if hook ~= nil and type(hook) ~= "function" then
-            error("Arena Env: hookmetamethod expects a function", 2)
+            error("Astral: hookmetamethod expects a function", 2)
         end
         -- Simulated Instance/datatype/Enum: one shared entry per
         -- metatable, hooks run in the proxy dispatch, the returned old
@@ -31044,7 +31044,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.setrawmetatable = function(value, mt)
         simulated("setrawmetatable")
         if mt ~= nil and type(mt) ~= "table" then
-            error("Arena Env: setrawmetatable expects a table or nil", 2)
+            error("Astral: setrawmetatable expects a table or nil", 2)
         end
         if proxyInfo[value] then
             budgetCtl.setProxyRawMt(value, mt)
@@ -31053,19 +31053,19 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         if type(value) == "table" and budgetCtl.setRawMtOf(value, mt) then
             return value
         end
-        error("Arena Env: setrawmetatable cannot set the metatable of a "
+        error("Astral: setrawmetatable cannot set the metatable of a "
             .. type(value) .. " value", 2)
     end
     env.setreadonly = function(value, readonly)
         simulated("setreadonly")
         if type(value) ~= "table" or proxyInfo[value] then
-            error("Arena Env: setreadonly expects a table", 2)
+            error("Astral: setreadonly expects a table", 2)
         end
         if budgetCtl.setReadonlyImpl(value, readonly == true) then
             return true
         end
         if readonly ~= true and table.isfrozen(value) then
-            emit("-- Arena Env: setreadonly(false) cannot unfreeze a table frozen outside the simulated surface; it stays readonly")
+            emit("-- Astral: setreadonly(false) cannot unfreeze a table frozen outside the simulated surface; it stays readonly")
         end
         return false
     end
@@ -31098,7 +31098,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         while parent and parent ~= "" do
             if not simulatedFolders[parent] then
                 if folderCount >= 256 then
-                    error("Arena Env: simulated folder limit", 2)
+                    error("Astral: simulated folder limit", 2)
                 end
                 simulatedFolders[parent] = true
                 folderCount += 1
@@ -31108,11 +31108,11 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     end
     local function storeFile(filePath, data, append)
         local key, value = budgetCtl.normalizeSimPath(filePath), tostring(data)
-        if #key > 1024 then error("Arena Env: simulated file path limit", 2) end
+        if #key > 1024 then error("Astral: simulated file path limit", 2) end
         local old = simulatedFiles[key]
         local size = (append and #(old or "") or 0) + #value
         if size > 2 * 1024 * 1024 or fileBytes - #(old or "") + size > 4 * 1024 * 1024 or (old == nil and fileCount >= 256) then
-            error("Arena Env: simulated filesystem limit", 2)
+            error("Astral: simulated filesystem limit", 2)
         end
         if old == nil then fileCount += 1 end
         fileBytes = fileBytes - #(old or "") + size
@@ -31121,14 +31121,14 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     end
     env.writefile = function(filePath, data)
         local key = budgetCtl.normalizeSimPath(filePath)
-        if #key > 1024 then error("Arena Env: simulated file path limit", 2) end
+        if #key > 1024 then error("Astral: simulated file path limit", 2) end
         simulated("writefile", quote(key))
         captureContent("writefile", quote(key), data)
         storeFile(key, data, false)
     end
     env.appendfile = function(filePath, data)
         local key = budgetCtl.normalizeSimPath(filePath)
-        if #key > 1024 then error("Arena Env: simulated file path limit", 2) end
+        if #key > 1024 then error("Astral: simulated file path limit", 2) end
         simulated("appendfile", quote(key))
         captureContent("appendfile", quote(key), data)
         storeFile(key, data, true)
@@ -31136,7 +31136,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.readfile = function(filePath)
         local key = budgetCtl.normalizeSimPath(filePath)
         if simulatedFiles[key] == nil then
-            error("Arena Env: no simulated file at " .. key, 2)
+            error("Astral: no simulated file at " .. key, 2)
         end
         return simulatedFiles[key]
     end
@@ -31149,11 +31149,11 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.makefolder = function(folderPath)
         local key = budgetCtl.normalizeSimPath(folderPath)
         if #key > 1024 then
-            error("Arena Env: simulated folder limit", 2)
+            error("Astral: simulated folder limit", 2)
         end
         if not simulatedFolders[key] then
             if folderCount >= 256 then
-                error("Arena Env: simulated folder limit", 2)
+                error("Astral: simulated folder limit", 2)
             end
             simulatedFolders[key] = true
             folderCount += 1
@@ -31191,7 +31191,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     end
     env.listfiles = function(folderPath)
         local prefix, names, seen = budgetCtl.normalizeSimPath(folderPath), {}, {}
-        if #prefix > 1024 then error("Arena Env: simulated file path limit", 2) end
+        if #prefix > 1024 then error("Astral: simulated file path limit", 2) end
         if prefix == "." then prefix = "" end
         if prefix ~= "" and string.sub(prefix, -1) ~= "/" then prefix ..= "/" end
         local function add(name)
@@ -31214,7 +31214,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     local simulatedClipboard = ""
     env.setclipboard = function(text)
         local value = tostring(text)
-        if #value > 65536 then error("Arena Env: simulated clipboard limit", 2) end
+        if #value > 65536 then error("Astral: simulated clipboard limit", 2) end
         simulated("setclipboard", "bytes=" .. tostring(#value))
         captureContent("setclipboard", nil, value)
         simulatedClipboard = value
@@ -31252,7 +31252,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         simulated("request", quote(method .. " " .. url))
         if body ~= nil then captureContent("request body", quote(method .. " " .. url), body) end
         return {
-            StatusCode = 0, StatusMessage = "Arena Env: no network", Body = "",
+            StatusCode = 0, StatusMessage = "Astral: no network", Body = "",
             Headers = {}, Success = false,
         }
     end
@@ -31353,7 +31353,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         local info = proxyInfo[canonical(scriptObject)]
         if not info or not (info.class == "Script" or info.class == "LocalScript"
             or info.class == "ModuleScript") then
-            error("Arena Env: getsenv expects a script", 2)
+            error("Astral: getsenv expects a script", 2)
         end
         info.scriptEnv = info.scriptEnv or {}
         return budgetCtl.syncRobloxEnv(info.scriptEnv)
@@ -31508,7 +31508,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.getscriptbytecode = function(object)
         simulated("getscriptbytecode")
         local seed = budgetCtl.scriptSeed(object)
-        if not seed then return nil, "Arena Env: not a simulated script" end
+        if not seed then return nil, "Astral: not a simulated script" end
         -- Simulated placeholder bytes, labelled in the trace: no real
         -- bytecode exists here, but the type/shape answers as a client's.
         local hash = budgetCtl.sha256Hex and budgetCtl.sha256Hex(seed) or seed
@@ -31534,7 +31534,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     end
     env.decompile = function()
         simulated("decompile")
-        return "-- Arena Env: decompile unavailable; no bytecode was recovered"
+        return "-- Astral: decompile unavailable; no bytecode was recovered"
     end
     env.saveinstance = noop("saveinstance")
     env.saveplace = noop("saveplace")
@@ -31563,7 +31563,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.getthreadidentity = function() return simulatedIdentity end
     env.setthreadidentity = function(value)
         if type(value) ~= "number" then
-            error("Arena Env: setthreadidentity expects a number", 2)
+            error("Astral: setthreadidentity expects a number", 2)
         end
         simulated("setthreadidentity", number(value))
         simulatedIdentity = math.clamp(math.floor(value), 0, 8)
@@ -31586,7 +31586,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.queueonteleport = env.queue_on_teleport
     local simulatedFpsCap = 60
     env.setfpscap = function(value)
-        if type(value) ~= "number" then error("Arena Env: setfpscap expects a number", 2) end
+        if type(value) ~= "number" then error("Astral: setfpscap expects a number", 2) end
         simulated("setfpscap", number(value))
         simulatedFpsCap = value
     end
@@ -31594,7 +31594,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     budgetCtl.simulationRadius = 1000
     env.setsimulationradius = function(radius, maxRadius)
         if type(radius) ~= "number" then
-            error("Arena Env: setsimulationradius expects a number", 2)
+            error("Astral: setsimulationradius expects a number", 2)
         end
         simulated("setsimulationradius", number(radius))
         budgetCtl.simulationRadius = radius
@@ -31608,7 +31608,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.getspecialinfo = function(instance)
         simulated("getspecialinfo")
         if not proxyInfo[instance] then
-            error("Arena Env: getspecialinfo expects an Instance", 2)
+            error("Astral: getspecialinfo expects an Instance", 2)
         end
         return {}
     end
@@ -31722,7 +31722,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
             if ok and type(ups) == "table" then return ups end
             return {}
         end
-        emit("-- Arena Env: getupvalues cannot inspect simulated closures; returning an empty table")
+        emit("-- Astral: getupvalues cannot inspect simulated closures; returning an empty table")
         return {}
     end
     env.getconstants = function(fn)
@@ -31733,7 +31733,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
             for i = 1, #cell.constants do constants[i] = cell.constants[i] end
             return constants
         end
-        emit("-- Arena Env: getconstants cannot inspect simulated closures; returning an empty table")
+        emit("-- Astral: getconstants cannot inspect simulated closures; returning an empty table")
         return {}
     end
     env.setupvalue = function(fn, index, value)
@@ -31774,7 +31774,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         local cell = budgetCtl.closureCell(fn)
         if not cell or not cell.proto or type(index) ~= "number" then
             if type(fn) == "function" and not cell then
-                emit("-- Arena Env: getproto cannot inspect simulated closures; returning nil")
+                emit("-- Astral: getproto cannot inspect simulated closures; returning nil")
             end
             return nil
         end
@@ -31782,7 +31782,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         if not record then return nil end
         if cell.proto.truncated and not cell.proto.truncationNoted then
             cell.proto.truncationNoted = true
-            emit("-- Arena Env: proto descriptor was truncated at the size cap; child list may be partial")
+            emit("-- Astral: proto descriptor was truncated at the size cap; child list may be partial")
         end
         return budgetCtl.protoClosure(record, active == true)
     end
@@ -31791,13 +31791,13 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         local cell = budgetCtl.closureCell(fn)
         if not cell or not cell.proto then
             if type(fn) == "function" and not cell then
-                emit("-- Arena Env: getprotos cannot inspect simulated closures; returning an empty table")
+                emit("-- Astral: getprotos cannot inspect simulated closures; returning an empty table")
             end
             return {}
         end
         if cell.proto.truncated and not cell.proto.truncationNoted then
             cell.proto.truncationNoted = true
-            emit("-- Arena Env: proto descriptor was truncated at the size cap; child list may be partial")
+            emit("-- Astral: proto descriptor was truncated at the size cap; child list may be partial")
         end
         local out = {}
         for _, record in ipairs(cell.proto.children) do
@@ -31810,7 +31810,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.gethui = function()
         simulated("gethui")
         if hiddenUi == nil then
-            if trackedCount >= 16384 then instanceLimited = true; error("Arena Env: mock instance limit reached", 2) end
+            if trackedCount >= 16384 then instanceLimited = true; error("Astral: mock instance limit reached", 2) end
             local name = fresh()
             emitCall(name, "gethui", "", " --[[ simulated UI container ]]", "")
             hiddenUi = makeProxy(name, "Folder")
@@ -31895,12 +31895,12 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         local internalFiles, internalBytes, internalCount = {}, 0, 0
         env.writeinternal = function(pathValue, data)
             local key, value = tostring(pathValue), tostring(data)
-            if #key > 1024 then error("Arena Env: simulated internal storage path limit", 2) end
+            if #key > 1024 then error("Astral: simulated internal storage path limit", 2) end
             simulated("writeinternal", quote(key))
             local old = internalFiles[key]
             local size = #value
             if #key > 1024 or size > 1024 * 1024 or internalBytes - #(old or "") + size > 2 * 1024 * 1024 or (old == nil and internalCount >= 128) then
-                error("Arena Env: simulated internal storage limit", 2)
+                error("Astral: simulated internal storage limit", 2)
             end
             if old == nil then internalCount += 1 end
             internalBytes = internalBytes - #(old or "") + size
@@ -31908,7 +31908,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         end
         env.readinternal = function(pathValue)
             local key = tostring(pathValue)
-            if #key > 1024 then error("Arena Env: simulated internal storage path limit", 2) end
+            if #key > 1024 then error("Astral: simulated internal storage path limit", 2) end
             simulated("readinternal", quote(key))
             return internalFiles[key]
         end
@@ -31916,7 +31916,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         local function keyInput(name)
             return function(key)
                 if (type(key) == "string" and #key > 128) or (type(key) ~= "string" and type(key) ~= "number" and not proxyInfo[key]) then
-                    error("Arena Env: " .. name .. " expects a simulated key", 2)
+                    error("Astral: " .. name .. " expects a simulated key", 2)
                 end
                 simulated(name, arguments(key))
                 budgetCtl.simulatedKeyInput(name, key)
@@ -31925,8 +31925,8 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         for _, name in ipairs({"keypress", "keyrelease", "keyclick"}) do env[name] = keyInput(name) end
         local function mouseInput(name, optional)
             return function(x, y)
-                if (not optional or x ~= nil) and type(x) ~= "number" then error("Arena Env: " .. name .. " expects a number", 2) end
-                if (not optional or y ~= nil) and type(y) ~= "number" then error("Arena Env: " .. name .. " expects a number", 2) end
+                if (not optional or x ~= nil) and type(x) ~= "number" then error("Astral: " .. name .. " expects a number", 2) end
+                if (not optional or y ~= nil) and type(y) ~= "number" then error("Astral: " .. name .. " expects a number", 2) end
                 simulated(name, arguments(x, y))
                 budgetCtl.simulatedMouseInput(name)
             end
@@ -31934,7 +31934,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         for _, name in ipairs({"mouse1press", "mouse1release", "mouse1click", "mouse2press", "mouse2release", "mouse2click"}) do env[name] = mouseInput(name, true) end
         for _, name in ipairs({"mousemoverel", "mousemoveabs"}) do env[name] = mouseInput(name, false) end
         env.mousescroll = function(amount)
-            if type(amount) ~= "number" then error("Arena Env: mousescroll expects a number", 2) end
+            if type(amount) ~= "number" then error("Astral: mousescroll expects a number", 2) end
             simulated("mousescroll", number(amount))
             budgetCtl.simulatedMouseInput("mousescroll")
         end
@@ -31943,7 +31943,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         local function genericKey(name)
             return function(key)
                 if type(key) ~= "string" and type(key) ~= "number" and not proxyInfo[key] then
-                    error("Arena Env: " .. name .. " expects a simulated key", 2)
+                    error("Astral: " .. name .. " expects a simulated key", 2)
                 end
                 simulated(name, arguments(key))
                 budgetCtl.simulatedKeyInput(name, key)
@@ -31955,10 +31955,10 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         local function genericMouse(name, optional)
             return function(x, y)
                 if (not optional or x ~= nil) and type(x) ~= "number" then
-                    error("Arena Env: " .. name .. " expects a number", 2)
+                    error("Astral: " .. name .. " expects a number", 2)
                 end
                 if (not optional or y ~= nil) and type(y) ~= "number" then
-                    error("Arena Env: " .. name .. " expects a number", 2)
+                    error("Astral: " .. name .. " expects a number", 2)
                 end
                 simulated(name, arguments(x, y))
                 budgetCtl.simulatedMouseInput(name)
@@ -31973,7 +31973,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         end
         env.mousescroll = function(amount)
             if type(amount) ~= "number" then
-                error("Arena Env: mousescroll expects a number", 2)
+                error("Astral: mousescroll expects a number", 2)
             end
             simulated("mousescroll", number(amount))
             budgetCtl.simulatedMouseInput("mousescroll")
@@ -31981,7 +31981,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     end
     env.newlclosure = function(fn)
         if type(fn) ~= "function" then
-            error("Arena Env: newlclosure expects a function", 2)
+            error("Astral: newlclosure expects a function", 2)
         end
         simulated("newlclosure")
         return function(...) return fn(...) end
@@ -32004,12 +32004,12 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.setwindowtitle = noop("setwindowtitle")
     env.httpget = function(url)
         simulated("httpget", quote(tostring(url)))
-        emit("-- Arena Env: httpget simulated; no network request was made")
+        emit("-- Astral: httpget simulated; no network request was made")
         return ""
     end
     env.websocket = function(url)
         simulated("websocket", quote(tostring(url)))
-        emit("-- Arena Env: websocket simulated; no connection was opened")
+        emit("-- Astral: websocket simulated; no connection was opened")
         return {
             Url = tostring(url or ""),
             Send = function() simulated("websocket.Send") return nil end,
@@ -32045,14 +32045,14 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
             if ok and type(ups) == "table" then return ups[index] end
             return nil
         end
-        emit("-- Arena Env: getupvalue cannot inspect simulated closures; returning nil")
+        emit("-- Astral: getupvalue cannot inspect simulated closures; returning nil")
         return nil
     end
     env.getconstant = function(fn, index)
         simulated("getconstant")
         local cell = budgetCtl.closureCell(fn)
         if cell and type(index) == "number" then return cell.constants[index] end
-        emit("-- Arena Env: getconstant cannot inspect simulated closures; returning nil")
+        emit("-- Astral: getconstant cannot inspect simulated closures; returning nil")
         return nil
     end
     env.getinfo = function(subject)
@@ -32092,7 +32092,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     end
     env.getstack = function()
         simulated("getstack")
-        emit("-- Arena Env: getstack cannot inspect simulated stack frames; returning an empty table")
+        emit("-- Astral: getstack cannot inspect simulated stack frames; returning an empty table")
         return {}
     end
     env.setstack = function()
@@ -32136,7 +32136,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
             if type(fn) == "function" then
                 local ok, err = pcall(fn)
                 if not ok then
-                    emit("-- Arena Env: run_on_actor code errored in simulation: "
+                    emit("-- Astral: run_on_actor code errored in simulation: "
                         .. tostring(err):gsub("[\r\n]+", " "))
                 end
             end
@@ -32248,7 +32248,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
             if kind ~= "Line" and kind ~= "Text" and kind ~= "Image"
                 and kind ~= "Circle" and kind ~= "Square" and kind ~= "Quad"
                 and kind ~= "Triangle" then
-                error("Arena Env: Drawing.new expects a drawing type", 2)
+                error("Astral: Drawing.new expects a drawing type", 2)
             end
             local object = {Visible = false, Transparency = 1, ZIndex = 1,
                 Color = env.Color3.new(1, 1, 1)}
@@ -32374,7 +32374,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
     env.WebSocket = {
         connect = function(url)
             simulated("WebSocket.connect", quote(tostring(url)))
-            emit("-- Arena Env: WebSocket is simulated; no connection was opened")
+            emit("-- Astral: WebSocket is simulated; no connection was opened")
             local socket = {
                 Url = tostring(url or ""),
                 Closed = false, IsClosed = false, State = "Open",
@@ -32385,7 +32385,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
                 simulated("WebSocket:Send", "bytes=" .. tostring(#tostring(message or "")))
                 captureContent("WebSocket:Send", quote(tostring(url)), message)
                 if socket.Closed then
-                    error("Arena Env: WebSocket is closed (simulated)", 2)
+                    error("Astral: WebSocket is closed (simulated)", 2)
                 end
             end
             function socket.Close()
@@ -32413,7 +32413,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         simulated("fireclickdetector")
         local info = proxyInfo[canonical(detector)]
         if not info or info.class ~= "ClickDetector" then
-            error("Arena Env: fireclickdetector expects a ClickDetector", 2)
+            error("Astral: fireclickdetector expects a ClickDetector", 2)
         end
         budgetCtl.fireInstanceSignal(detector, "MouseClick", localPlayerArg())
     end
@@ -32421,7 +32421,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         simulated("fireproximityprompt")
         local info = proxyInfo[canonical(prompt)]
         if not info or info.class ~= "ProximityPrompt" then
-            error("Arena Env: fireproximityprompt expects a ProximityPrompt", 2)
+            error("Astral: fireproximityprompt expects a ProximityPrompt", 2)
         end
         budgetCtl.fireInstanceSignal(prompt, "Triggered", localPlayerArg())
     end
@@ -32429,7 +32429,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         simulated("firetouchinterest")
         local info = proxyInfo[canonical(part)]
         if not info or not info.class then
-            error("Arena Env: firetouchinterest expects a part", 2)
+            error("Astral: firetouchinterest expects a part", 2)
         end
         local ending = toggle == 1 or toggle == true
         local key = ending and "TouchEnded" or "Touched"
@@ -32442,7 +32442,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         simulated("firesignal")
         local info = proxyInfo[canonical(signal)]
         if not info or info.class ~= "RBXScriptSignal" then
-            error("Arena Env: firesignal expects a signal", 2)
+            error("Astral: firesignal expects a signal", 2)
         end
         budgetCtl.fireSignal(signal, ...)
     end
@@ -32452,7 +32452,7 @@ if (type(executorName) == "string" and executorName ~= "") or executorApiSurface
         simulated("replicatesignal")
         local info = proxyInfo[canonical(signal)]
         if not info or info.class ~= "RBXScriptSignal" then
-            error("Arena Env: replicatesignal expects a signal", 2)
+            error("Astral: replicatesignal expects a signal", 2)
         end
         budgetCtl.fireSignal(signal, ...)
     end
@@ -32470,7 +32470,7 @@ end
 if __arena_decode_surface == true
     and not (type(executorName) == "string" and executorName ~= "")
     and __arena_executor_api_surface ~= true then
-    emit("-- Arena Env: the file uses executor decode interfaces "
+    emit("-- Astral: the file uses executor decode interfaces "
         .. "(crypt/base64/lz4); that arithmetic surface is simulated here "
         .. "without claiming an executor identity")
     local decodeSeen = {}
@@ -32480,9 +32480,9 @@ if __arena_decode_surface == true
         if count <= 8 then
             record({kind="executor_call", name=name, args=detail or "",
                 note="decode surface simulated; no executor identity claimed",
-                text="-- Arena Env: " .. name .. "(" .. (detail or "") .. ") simulated"})
+                text="-- Astral: " .. name .. "(" .. (detail or "") .. ") simulated"})
         elseif count == 9 then
-            emit("-- Arena Env: further " .. name .. " calls are simulated and not printed")
+            emit("-- Astral: further " .. name .. " calls are simulated and not printed")
         end
     end)
 end
@@ -32495,8 +32495,8 @@ env.loadstring = function(source, chunkName)
         -- lossy conversion and unsafe control bytes instead of silently
         -- compiling different source or emitting a corrupt trace.
         if not validUtf8(source) or string.find(source, "[%z\1-\8\11\12\14-\31\127]") then
-            emit("-- Arena Env: dynamic source contains unsupported binary bytes; not compiled")
-            return nil, "Arena Env: binary dynamic source is unsupported"
+            emit("-- Astral: dynamic source contains unsupported binary bytes; not compiled")
+            return nil, "Astral: binary dynamic source is unsupported"
         end
         local captured = string.sub(source, 1, 32768)
         while not validUtf8(captured) do captured = string.sub(captured, 1, -2) end
@@ -32507,10 +32507,10 @@ env.loadstring = function(source, chunkName)
         if #source > #captured then truncatedDynamicSources += 1 end
         record({kind="dynamic_capture", name="loadstring", shape="string:" .. tostring(#source),
             note=(#source > #captured and "excerpt truncated" or "complete capture") .. "; code may execute in simulation",
-            text="--[" .. equals .. "[ Arena Env: source passed to loadstring; " .. (#source > #captured and "truncated" or "captured") .. "; dynamic code may execute\n" .. captured .. "\n]" .. equals .. "]"})
+            text="--[" .. equals .. "[ Astral: source passed to loadstring; " .. (#source > #captured and "truncated" or "captured") .. "; dynamic code may execute\n" .. captured .. "\n]" .. equals .. "]"})
         local fn, err = compileDynamic(source, type(chunkName) == "string" and chunkName or nil)
         if not fn then
-            emit("-- Arena Env: dynamic source failed to compile")
+            emit("-- Astral: dynamic source failed to compile")
             return nil, err
         end
         -- Keep dynamic code in the same restricted simulated environment.
@@ -32585,9 +32585,9 @@ function S.resumeTask(item, args)
                 budgetCtl.firstTaskError = string.sub(message, 1, 400)
             end
             if schedulerMode == "deterministic" then
-                emit("-- Arena Env: deterministic task error: " .. message)
+                emit("-- Astral: deterministic task error: " .. message)
             else
-                emit("-- Arena Env: simulated task error: " .. message)
+                emit("-- Astral: simulated task error: " .. message)
             end
         end
     elseif S.coStatus(item.co) ~= "dead" then
@@ -32603,7 +32603,7 @@ function S.resumeTask(item, args)
             S.queueTask(item, virtualTime + result[3])
             if not S.running then
                 taskYielded = true
-                emit("-- Arena Env: yielded task was not resumed by the simulated scheduler")
+                emit("-- Astral: yielded task was not resumed by the simulated scheduler")
             end
         else
             -- A bare coroutine.yield whose thread already has a queued
@@ -32619,15 +32619,15 @@ function S.resumeTask(item, args)
             if queuedResume then
                 if not S.bareYieldNoted then
                     S.bareYieldNoted = true
-                    emit("-- Arena Env: bare coroutine.yield parked for its queued task.defer/delay resume; simulated scheduler")
+                    emit("-- Astral: bare coroutine.yield parked for its queued task.defer/delay resume; simulated scheduler")
                 end
             else
                 taskYielded = true
-                emit("-- Arena Env: yielded task was not resumed by the simulated scheduler")
+                emit("-- Astral: yielded task was not resumed by the simulated scheduler")
                 if item.isMain then
                     S.mainDone = true
                     S.mainResults = table.pack(false,
-                        "Arena Env: target yielded outside simulated task.wait; it was not resumed")
+                        "Astral: target yielded outside simulated task.wait; it was not resumed")
                     S.drainHorizon = virtualTime + S.drainWindow
                 end
             end
@@ -32645,12 +32645,12 @@ function S.runScheduler()
         if S.resumes >= S.MAX_RESUMES then
             schedulerLimited = true
             noteCutoff("scheduler-limit")
-            emit("-- Arena Env: simulated scheduler resume limit reached; trace is partial")
+            emit("-- Astral: simulated scheduler resume limit reached; trace is partial")
             break
         end
         if budgetCtl.softDeadline and budgetCtl.hostClock() >= budgetCtl.softDeadline then
             noteCutoff("soft-deadline")
-            emit("-- Arena Env: simulated scheduler stopped at the soft deadline before the host timeout; trace is partial")
+            emit("-- Astral: simulated scheduler stopped at the soft deadline before the host timeout; trace is partial")
             break
         end
         local found
@@ -32679,10 +32679,10 @@ function S.runScheduler()
             -- Deferred resume of a thread that finished before its turn:
             -- nothing to resume, and not a task error.
         elseif S.cancelled[item.co] or S.cancelled[item.fn] then
-            emit("-- Arena Env: cancelled simulated task skipped")
+            emit("-- Astral: cancelled simulated task skipped")
             if item.isMain then
                 S.mainDone = true
-                S.mainResults = table.pack(false, "Arena Env: target task was cancelled")
+                S.mainResults = table.pack(false, "Astral: target task was cancelled")
                 S.drainHorizon = virtualTime + S.drainWindow
             end
         else
@@ -32702,7 +32702,7 @@ function S.syntheticTask(label, fn, ...)
     end
     if #S.queue >= S.MAX_QUEUED or S.created >= S.MAX_CREATED then
         schedulerLimited = true
-        error("Arena Env: simulated scheduler queue limit reached", 2)
+        error("Astral: simulated scheduler queue limit reached", 2)
     end
     local delay = label == "delay" and (select(1, ...) or 0) or 0
     local args = table.pack(...)
@@ -32721,17 +32721,21 @@ function S.syntheticTask(label, fn, ...)
             local resumeItem = {co = co, fn = fn, label = label, args = args,
                 isMain = S.managed[co].isMain, due = virtualTime, seq = 0}
             if label == "defer" then
-                S.queueTask(resumeItem, virtualTime + clockStep)
+                S.queueTask(resumeItem, virtualTime)
             else
                 S.queueTask(resumeItem, virtualTime + math.max(0, tonumber(delay) or 0))
             end
             if not S.deferResumeNoted then
                 S.deferResumeNoted = true
-                emit("-- Arena Env: simulated task." .. label .. " queued a resume of an already scheduled thread; not Roblox scheduling")
+                emit("-- Astral: simulated task." .. label .. " queued a resume of an already scheduled thread; not Roblox scheduling")
             end
             return co
         end
-        emit("-- Arena Env: simulated task." .. label .. " on an already scheduled thread ignored")
+        emit("-- Astral: simulated task." .. label .. " on an already scheduled thread ignored")
+        return co
+    end
+    if type(fn) == "thread" and S.coStatus(co) == "dead" then
+        emit("-- Astral: simulated task." .. label .. " on a dead thread ignored")
         return co
     end
     S.created += 1
@@ -32742,11 +32746,11 @@ function S.syntheticTask(label, fn, ...)
     -- except a callback that waits now parks instead of spinning inline.
     local runNow = label == "spawn"
     if schedulerMode == "deterministic" then
-        emit("-- Arena Env: deterministic task." .. label .. " queued at t=" .. number(virtualTime))
+        emit("-- Astral: deterministic task." .. label .. " queued at t=" .. number(virtualTime))
     elseif label == "spawn" then
-        emit("-- Arena Env: simulated task.spawn runs immediately; not Roblox scheduling")
+        emit("-- Astral: simulated task.spawn runs immediately; not Roblox scheduling")
     else
-        emit("-- Arena Env: simulated task." .. label .. " queued on the cooperative scheduler; not Roblox scheduling")
+        emit("-- Astral: simulated task." .. label .. " queued on the cooperative scheduler; not Roblox scheduling")
     end
     if runNow and S.depth < S.MAX_DEPTH then
         S.resumeTask(item, args)
@@ -32755,7 +32759,7 @@ function S.syntheticTask(label, fn, ...)
         -- the host stack until it overflows.
         S.queueTask(item, virtualTime)
     elseif label == "defer" then
-        S.queueTask(item, virtualTime + clockStep)
+        S.queueTask(item, virtualTime)
     else
         S.queueTask(item, virtualTime + math.max(0, tonumber(delay) or 0))
     end
@@ -32786,13 +32790,13 @@ if liveRequests then
         end
         if #url > 8192 or #body > 262144 then
             return {StatusCode = 0, statusCode = 0,
-                StatusMessage = "Arena Env: live request too large",
+                StatusMessage = "Astral: live request too large",
                 Body = "", body = "", Headers = {}, headers = {}, Success = false, success = false}
         end
         local current = S.coRunning()
         if not current or not S.managed[current] or not S.coIsYieldable() then
             return {StatusCode = 0, statusCode = 0,
-                StatusMessage = "Arena Env: live request outside managed task",
+                StatusMessage = "Astral: live request outside managed task",
                 Body = "", body = "", Headers = {}, headers = {}, Success = false, success = false}
         end
         local status, responseBody = S.coYield(S.liveSentinel,
@@ -32805,7 +32809,7 @@ if liveRequests then
             ["Content-Type"] = "application/json"}
         local success = status >= 200 and status < 300
         return {StatusCode = status, statusCode = status,
-            StatusMessage = status > 0 and "OK" or "Arena Env: live request failed",
+            StatusMessage = status > 0 and "OK" or "Astral: live request failed",
             Body = tostring(responseBody or ""), body = tostring(responseBody or ""),
             Headers = headers, headers = headers,
             Success = success, success = success}
@@ -32857,11 +32861,11 @@ function budgetCtl.wait(duration)
     if (budgetCtl.stallWaits >= 32 and (budgetCtl.stallSpan or 0) >= 120)
         or (budgetCtl.stallWaits >= 20 and (budgetCtl.stallJumped or 0) >= 86400) then
         noteCutoff("wait-stall")
-        emit("-- Arena Env: simulated task stopped after " .. budgetCtl.stallWaits
+        emit("-- Astral: simulated task stopped after " .. budgetCtl.stallWaits
             .. " consecutive multi-second waits with no observable events, fast-forwarded past "
             .. number(budgetCtl.stallJumped or 0)
             .. " virtual seconds; possible anti-tamper stall, trace is partial")
-        error("Arena Env: wait-stall bound reached; the task produced no observable events", 0)
+        error("Astral: wait-stall bound reached; the task produced no observable events", 0)
     end
     if budgetCtl.stallWaits > 6 then
         local factor = 2 ^ math.min(budgetCtl.stallWaits - 6, 12)
@@ -32869,7 +32873,7 @@ function budgetCtl.wait(duration)
         if jumped > delta then
             if not budgetCtl.stallEscalated then
                 budgetCtl.stallEscalated = true
-                emit("-- Arena Env: eventless multi-second waits are being fast-forwarded in virtual time; a time-gated guard reaches its deadline sooner, simulated clocks stay consistent")
+                emit("-- Astral: eventless multi-second waits are being fast-forwarded in virtual time; a time-gated guard reaches its deadline sooner, simulated clocks stay consistent")
             end
             S.stallEscalated = true
             budgetCtl.stallJumped = (budgetCtl.stallJumped or 0) + (jumped - delta)
@@ -32878,10 +32882,10 @@ function budgetCtl.wait(duration)
     end
     S.waits += 1
     if S.waits <= 8 then
-        emit("-- Arena Env: simulated task.wait yields for " .. number(delta)
+        emit("-- Astral: simulated task.wait yields for " .. number(delta)
             .. " virtual second(s) to the cooperative scheduler; not a Roblox clock")
     elseif S.waits == 9 then
-        emit("-- Arena Env: further simulated task.wait yields are counted in diagnostics, not listed")
+        emit("-- Astral: further simulated task.wait yields are counted in diagnostics, not listed")
     end
     local current = S.coRunning()
     if current and S.managed[current] and S.coIsYieldable() then
@@ -32917,27 +32921,34 @@ env.task = {
             and S.coStatus(thread) == "suspended" and coroutine.close then
             pcall(coroutine.close, thread)
         end
-        emit("-- Arena Env: task.cancel marked a simulated task closed; code already running is not preempted")
+        emit("-- Astral: task.cancel marked a simulated task closed; code already running is not preempted")
     end,
-    synchronize = function() emit("-- Arena Env: task.synchronize has no parallel thread to switch to") end,
-    desynchronize = function() emit("-- Arena Env: task.desynchronize does not start a parallel thread") end,
+    synchronize = function()
+        if not S.syncNoted then S.syncNoted = true
+            emit("-- Astral: task.synchronize yields a frame; no parallel thread exists here") end
+        budgetCtl.wait(clockStep)
+    end,
+    desynchronize = function()
+        if not S.desyncNoted then S.desyncNoted = true
+            emit("-- Astral: task.desynchronize yields a frame; no parallel thread is started") end
+        budgetCtl.wait(clockStep)
+    end,
     wait = function(duration) return budgetCtl.wait(duration) end,
 }
 env.task = budgetCtl.freezeImpl(env.task)
 -- Legacy Roblox scheduling names are bounded simulations, not a real scheduler.
 env.spawn = function(fn)
     if type(fn) ~= "function" then error("spawn expects a function", 2) end
-    emit("-- Arena Env: legacy spawn uses simulated task scheduling")
-    S.syntheticTask("spawn", fn)
-    return nil
+    emit("-- Astral: legacy spawn uses simulated task scheduling")
+    return S.syntheticTask("spawn", fn)
 end
 env.delay = function(duration, fn, ...)
     if type(fn) ~= "function" then error("delay expects a function", 2) end
-    emit("-- Arena Env: legacy delay uses simulated task scheduling")
+    emit("-- Astral: legacy delay uses simulated task scheduling")
     return S.syntheticTask("delay", fn, duration, ...)
 end
 env.wait = function(duration)
-    emit("-- Arena Env: legacy wait uses simulated task timing; not a Roblox clock")
+    emit("-- Astral: legacy wait uses simulated task timing; not a Roblox clock")
     local elapsed = budgetCtl.wait(duration)
     return elapsed, clockEpoch + virtualTime
 end
@@ -32980,7 +32991,7 @@ local function notePrint(name, ...)
         if not budgetCtl.printFloodThrown then
             budgetCtl.printFloodThrown = true
             noteCutoff("print-flood")
-            error("Arena Env: anti-loop print flood stopped after "
+            error("Astral: anti-loop print flood stopped after "
                 .. tostring(PRINT_FLOOD_CAP)
                 .. " print/warn calls; the target was stopped", 0)
         end
@@ -33000,7 +33011,7 @@ local function notePrint(name, ...)
         end
         budgetCtl.printSuppressed += 1
         if budgetCtl.printCalls == PRINT_RECORD_CAP + 1 then
-            emit("-- Arena Env: anti-loop print cap reached; further print/warn calls are counted in diagnostics, not listed")
+            emit("-- Astral: anti-loop print cap reached; further print/warn calls are counted in diagnostics, not listed")
         end
         return
     end
@@ -33057,10 +33068,10 @@ local function makeOutput(name)
             local swallowed = (budgetCtl.outputSwallowed[name] or 0) + 1
             budgetCtl.outputSwallowed[name] = swallowed
             if swallowed <= 8 then
-                emit("-- Arena Env: the " .. name .. " hook did not forward this line; "
+                emit("-- Astral: the " .. name .. " hook did not forward this line; "
                     .. "the attempted line above is what the target printed")
             elseif swallowed == 9 then
-                emit("-- Arena Env: further " .. name .. " lines swallowed by the hook are not noted")
+                emit("-- Astral: further " .. name .. " lines swallowed by the hook are not noted")
             end
         end
         if not results[1] then error(results[2], 0) end
@@ -33427,7 +33438,7 @@ local function installInfoFacade()
         if type(value) == "table" and budgetCtl.setRawMtOf(value, metatable) then
             return value
         end
-        error("Arena Env: debug.setmetatable cannot set the metatable of a "
+        error("Astral: debug.setmetatable cannot set the metatable of a "
             .. type(value) .. " value", 2)
     end
     debugFacade.getinfo = function(subject, options)
@@ -33648,8 +33659,8 @@ if __arena_compat == true then
     end
     env.setfenv = compatibleSetfenv
     nativeNames[compatibleSetfenv] = "setfenv"
-    emit("-- Arena Env COMPAT: debug.info reports selected simulated functions as native; altered behavior, not evidence of bypass or equivalent execution.")
-    emit("-- Arena Env COMPAT: type() reports selected simulated objects and Vector3 values as userdata; values remain mocks.")
+    emit("-- Astral COMPAT: debug.info reports selected simulated functions as native; altered behavior, not evidence of bypass or equivalent execution.")
+    emit("-- Astral COMPAT: type() reports selected simulated objects and Vector3 values as userdata; values remain mocks.")
 end
 -- The loop budget is enforced from inside simulated loops; a target could
 -- otherwise install its own debug hook and observe or replace that. Keep the
@@ -33721,31 +33732,31 @@ do
         for name in string.gmatch(repairGlobals, "[%a_][%w_]*") do
             if rawget(env, name) == nil then
                 env[name] = makeStub(name)
-                emit("-- Arena Env auto-repair: simulated stub installed for missing global "
+                emit("-- Astral auto-repair: simulated stub installed for missing global "
                     .. name .. "; behavior after it is simulated, not observed from a real API")
             end
         end
     end
     if __arena_repair_permissive_services == true then
-        emit("-- Arena Env auto-repair: unknown services are fabricated in this rerun")
+        emit("-- Astral auto-repair: unknown services are fabricated in this rerun")
     end
     if __arena_repair_permissive_classes == true then
-        emit("-- Arena Env auto-repair: unknown Instance classes are fabricated in this rerun")
+        emit("-- Astral auto-repair: unknown Instance classes are fabricated in this rerun")
     end
     if __arena_repair_permissive_members == true then
-        emit("-- Arena Env auto-repair: unknown instance members are fabricated in this rerun")
+        emit("-- Astral auto-repair: unknown instance members are fabricated in this rerun")
     end
     if __arena_repair_tolerant_stdlib == true then
-        emit("-- Arena Env auto-repair: pairs/ipairs/next over nil iterate as empty in this rerun")
+        emit("-- Astral auto-repair: pairs/ipairs/next over nil iterate as empty in this rerun")
     end
     if __arena_repair_suppose_wait == true then
-        emit("-- Arena Env suppose: WaitForChild children that do not exist here are supposed in this rerun; behaviour after them is exploration under an assumption, not observed fact")
+        emit("-- Astral suppose: WaitForChild children that do not exist here are supposed in this rerun; behaviour after them is exploration under an assumption, not observed fact")
     end
     if __arena_repair_suppose_find == true then
-        emit("-- Arena Env suppose: FindFirstChild misses are supposed to exist in this rerun; behaviour after them is exploration under an assumption, not observed fact")
+        emit("-- Astral suppose: FindFirstChild misses are supposed to exist in this rerun; behaviour after them is exploration under an assumption, not observed fact")
     end
     if __arena_repair_suppose_values == true then
-        emit("-- Arena Env suppose: missing GetAttribute values are supposed in this rerun; behaviour after them is exploration under an assumption, not observed fact")
+        emit("-- Astral suppose: missing GetAttribute values are supposed in this rerun; behaviour after them is exploration under an assumption, not observed fact")
     end
 end
 env.__step_budget = guard
@@ -33773,8 +33784,8 @@ local function __arena_finish_run()
     local results = S.mainResults
     if not results then
         local stopped = loopCut
-            and "Arena Env: simulated loop budget exhausted; the target was stopped before it completed"
-            or "Arena Env: simulated scheduler stopped before the target completed; trace is partial"
+            and "Astral: simulated loop budget exhausted; the target was stopped before it completed"
+            or "Astral: simulated scheduler stopped before the target completed; trace is partial"
         results = table.pack(false, stopped)
     end
     do
@@ -33791,20 +33802,20 @@ local function __arena_finish_run()
             for i = 1, math.min(#probes, 8) do
                 parts[#parts + 1] = probes[i].name .. " x" .. probes[i].count
             end
-            emit("-- Arena Env: the target repeatedly read missing simulated globals ("
+            emit("-- Astral: the target repeatedly read missing simulated globals ("
                 .. table.concat(parts, ", ")
                 .. "); the environment surface it expected may be absent")
         end
     end
     if #S.queue > 0 then
         if schedulerMode == "deterministic" then
-            emit("-- Arena Env: " .. #S.queue .. " deterministic task(s) remain queued beyond simulated time; not executed")
+            emit("-- Astral: " .. #S.queue .. " deterministic task(s) remain queued beyond simulated time; not executed")
         else
-            emit("-- Arena Env: " .. #S.queue .. " simulated task(s) remain queued beyond the bounded drain window; not executed")
+            emit("-- Astral: " .. #S.queue .. " simulated task(s) remain queued beyond the bounded drain window; not executed")
         end
     end
     if budgetCtl.noteSuppressed > 0 then
-        emit("-- Arena Env: " .. budgetCtl.noteSuppressed
+        emit("-- Astral: " .. budgetCtl.noteSuppressed
             .. " repeated diagnostic note(s) folded; first copies listed above")
     end
     do
@@ -33831,18 +33842,18 @@ local function __arena_finish_run()
         end
         if #parts > 0 then
             table.sort(parts)
-            emit("-- Arena Env: observed proto constants (bounded, deduplicated; not recovered code): "
+            emit("-- Astral: observed proto constants (bounded, deduplicated; not recovered code): "
                 .. table.concat(parts, ", "))
         end
     end
     if S.waits > 0 then
-        emit("-- Arena Env: cooperative scheduler observed " .. S.waits
+        emit("-- Astral: cooperative scheduler observed " .. S.waits
             .. " simulated wait(s) across " .. number(virtualTime) .. " virtual second(s); partial, simulated")
     end
     if results[1] then
         if results.n > 1 then
             local parts = arguments(table.unpack(results, 2, results.n))
-            emit("-- Arena Env: observed top-level return values")
+            emit("-- Astral: observed top-level return values")
             record({kind="return", values=parts})
         end
     else
@@ -33877,13 +33888,13 @@ local function __arena_finish_run()
             if signal == "PlayerAdded" or signal == "PlayerRemoving" then
                 local player = makeProxy("game:GetService(\"Players\").LocalPlayer", "Player")
                 local pi = proxyInfo[player]
-                pi.name = "ArenaSyntheticPlayer"
+                pi.name = "AstralSyntheticPlayer"
                 pi.properties.Name, pi.properties.DisplayName, pi.properties.UserId = pi.name, pi.name, 1001
                 pi.present.Name, pi.present.DisplayName, pi.present.UserId = true, true, true
                 args = table.pack(player)
                 description = "synthetic Player"
             elseif signal == "CharacterAdded" or signal == "CharacterRemoving" then
-                local character = makeProxy("workspace.ArenaSyntheticCharacter", "Model")
+                local character = makeProxy("workspace.AstralSyntheticCharacter", "Model")
                 proxyInfo[character].isCharacter = true
                 args = table.pack(character)
                 description = "synthetic Character model"
@@ -33894,7 +33905,7 @@ local function __arena_finish_run()
                 args = table.pack(virtualTime, clockStep)
                 description = "synthetic time and delta time"
             elseif signal == "Touched" or signal == "TouchEnded" then
-                args = table.pack(makeProxy("workspace.ArenaSyntheticPart", "Part"))
+                args = table.pack(makeProxy("workspace.AstralSyntheticPart", "Part"))
                 description = "synthetic Part"
             elseif signal == "InputBegan" or signal == "InputEnded" or signal == "InputChanged" then
                 local input = budgetCtl.makeInputObject
@@ -33902,33 +33913,33 @@ local function __arena_finish_run()
                         signal == "InputEnded" and "End"
                             or signal == "InputChanged" and "Change"
                             or "Begin", "Space", 0, 0, 0)
-                    or makeProxy("ArenaSyntheticInput", "InputObject")
+                    or makeProxy("AstralSyntheticInput", "InputObject")
                 args = table.pack(input, false)
                 description = "synthetic InputObject and gameProcessed=false"
             end
-            emit("-- Arena Env: isolated synthetic callback; " .. description .. "; event did not fire")
+            emit("-- Astral: isolated synthetic callback; " .. description .. "; event did not fire")
             local result = table.pack(pcall(callback.fn, table.unpack(args, 1, args.n)))
             if not result[1] then
                 local message = tostring(result[2]):gsub("[\r\n]+", " "):gsub("[%z\1-\8\11\12\14-\31]", "?")
-                emit("-- Arena Env: synthetic callback error: " .. message)
+                emit("-- Astral: synthetic callback error: " .. message)
             end
         else
-            emit("-- Arena Env: synthetic callback skipped: replay registration changed")
+            emit("-- Astral: synthetic callback skipped: replay registration changed")
         end
     end
     local entryStatus = ""
     local returnsFunction = results[1] == true and type(results[2]) == "function"
     if __arena_entry_call == true and returnsFunction then
-        emit("-- Arena Env: synthetic entry call; the file's top-level returned a function, as an executor would call it with no arguments; not an observed event")
+        emit("-- Astral: synthetic entry call; the file's top-level returned a function, as an executor would call it with no arguments; not an observed event")
         local outcome = table.pack(pcall(results[2]))
         if not outcome[1] then
             local message = tostring(outcome[2]):gsub("[\r\n]+", " "):gsub("[%z\1-\8\11\12\14-\31]", "?")
             entryStatus = "error"
-            emit("-- Arena Env: synthetic entry error: " .. message)
+            emit("-- Astral: synthetic entry error: " .. message)
         else
             entryStatus = "completed"
             if outcome.n > 1 then
-                emit("-- Arena Env: synthetic entry returned " .. arguments(table.unpack(outcome, 2, outcome.n)))
+                emit("-- Astral: synthetic entry returned " .. arguments(table.unpack(outcome, 2, outcome.n)))
             end
         end
     end
@@ -33943,7 +33954,7 @@ local function __arena_finish_run()
         for i = 1, #callback.fingerprint do parts[i] = string.format("%02x", string.byte(callback.fingerprint, i)) end
         encoded[#encoded + 1] = table.concat(parts)
     end
-    local output = #lines == 0 and "" or ("-- Arena Env: Luau VM; Roblox values and proxy returns are simulated. Trace is partial.\n" .. table.concat(lines, "\n"))
+    local output = #lines == 0 and "" or ("-- Astral: Luau VM; Roblox values and proxy returns are simulated. Trace is partial.\n" .. table.concat(lines, "\n"))
     local function jsonQuote(value)
         return '"' .. tostring(value):gsub('[%z\1-\31\\"]', function(c)
             local b = string.byte(c)

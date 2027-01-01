@@ -1,4 +1,4 @@
--- Arena Env pack recorder (Luau): Stage A/C boundary capture for VM
+-- Astral pack recorder (Luau): Stage A/C boundary capture for VM
 -- packs that never hand a runner to loadstring. The pack computes its
 -- own keys; spies sit where it must cross the environment boundary --
 -- assembled constants (string.char/table.concat/buffer.readstring),
@@ -908,7 +908,7 @@ while #queue > 0 and drainRounds < 64 do
 end
 
 local lines = {
-	"-- Arena Env pack recorder (Luau): boundary capture in an isolated sandbox; labelled partial, not original source.",
+	"-- Astral pack recorder (Luau): boundary capture in an isolated sandbox; labelled partial, not original source.",
 }
 for _, e in ipairs(events) do lines[#lines + 1] = "-- [pack] " .. e end
 for _, line in ipairs(prints) do

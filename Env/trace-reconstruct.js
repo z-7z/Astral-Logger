@@ -147,11 +147,11 @@ function parseStatement(rawLine, index) {
   const trimmed = line.trim();
   if (!trimmed) return { kind: 'blank', index };
   if (trimmed.startsWith('--')) {
-    const folded = /^-- Arena Env: host folded (\d+) (?:identical|further) repeat\(s\) of the preceding (\d+) trace line\(s\)/.exec(trimmed)
-      || /^-- Arena Env: anti-loop fold: (\d+) further/.exec(trimmed);
+    const folded = /^-- (?:Astral|Arena)(?: Env)?: host folded (\d+) (?:identical|further) repeat\(s\) of the preceding (\d+) trace line\(s\)/.exec(trimmed)
+      || /^-- (?:Astral|Arena)(?: Env)?: anti-loop fold: (\d+) further/.exec(trimmed);
     if (folded) return { kind: 'host-fold', index, folded: Number(folded[1]), text: trimmed };
     if (/^-- Runtime error:/.test(trimmed)) return { kind: 'runtime-error', index, text: trimmed };
-    if (trimmed.startsWith('-- Arena Env')) return { kind: 'note', index, text: trimmed };
+    if ((trimmed.startsWith('-- Astral') || trimmed.startsWith('-- Astral'))) return { kind: 'note', index, text: trimmed };
     return { kind: 'comment', index, text: trimmed };
   }
   let body = trimmed.replace(SIMULATED_NOTE, '');
@@ -538,7 +538,7 @@ function reconstructTrace(input = {}, options = {}) {
   // handler factory registers many buttons; keep the first, count repeats.
   const seenStatic = new Set();
   const dedupeStatic = (text) => String(text).replace(
-    /--\[(=+)\[ Arena Env: exact static callback source[\s\S]*?\]\1\]/g,
+    /--\[(=+)\[ (?:Astral|Arena)(?: Env)?: exact static callback source[\s\S]*?\]\1\]/g,
     (block) => {
       if (seenStatic.has(block)) return '--[[ static callback source identical to an earlier handler; see trace ]]';
       seenStatic.add(block);

@@ -4,7 +4,7 @@
  * Environment Logger / Dumper front-end.
  *
  * This runs the uploaded script inside an isolated Lua VM (wasmoon = Lua 5.4
- * compiled to WebAssembly) together with Arena Env, an "environment logger" that
+ * compiled to WebAssembly) together with Astral, an "environment logger" that
  * builds a *fake* Roblox environment (proxy `game`, `workspace`, `Instance`,
  * `Enum`, ...) and records everything the script touches, then prints the
  * recorded calls back as Luau source.
@@ -89,7 +89,7 @@ function dumpWithLuau(source, options) {
   const target = resolveFirstExisting(LUAU_DUMPER_CANDIDATES);
   let backend;
   try { backend = require(target); }
-  catch (cause) { throw Object.assign(new Error(`Arena Env Luau backend is unavailable at ${target}: ${cause && cause.message ? cause.message : cause}`), {code: 'DUMPER_UNAVAILABLE', cause}); }
+  catch (cause) { throw Object.assign(new Error(`Astral Luau backend is unavailable at ${target}: ${cause && cause.message ? cause.message : cause}`), {code: 'DUMPER_UNAVAILABLE', cause}); }
   return Promise.resolve(backend.dumpLuau(source, normalized)).then((result) => {
     if (exploreAlias && result && result.stats && result.stats.diagnostics) {
       result.stats.diagnostics.exploreCallbacks = 'aliased-to-exploreEvents';
@@ -580,7 +580,7 @@ function parseStats(logs) {
 // Promise.race on the bot's own event loop.
 // The marker this module uses to decide whether a rescue is worth a run. A file that
 // only prints the identity is left alone; a file that compares it is the case here.
-const CAPTURED = /Arena Env: source passed to loadstring/;
+const CAPTURED = /(?:Astral|Arena)(?: Env)?: source passed to loadstring/;
 
 function looksLikeClientCheck(source) {
   if (typeof source !== 'string') return false;
@@ -636,7 +636,7 @@ async function dumpPrimary(source, options = {}) {
     throw Object.assign(new Error('Input exceeds the dumper limit.'), {code: 'DUMPER_INPUT_LIMIT'});
   }
   if (options.dumperScript && !require('node:fs').existsSync(options.dumperScript)) {
-    throw Object.assign(new Error(`Arena Env dumper script is unavailable at ${options.dumperScript}`), {code: 'DUMPER_UNAVAILABLE'});
+    throw Object.assign(new Error(`Astral dumper script is unavailable at ${options.dumperScript}`), {code: 'DUMPER_UNAVAILABLE'});
   }
   if (termux ? options.runtime !== 'legacy'
     : (osSandboxMode === 'required' || options.runtime === 'luau' || options.exploreEvents || options.trace || options.profile || options.scheduler || options.compat || options.executor || options.decodeSurface || options.executorApiSurface)) {
@@ -732,8 +732,8 @@ async function dumpPrimary(source, options = {}) {
         // than silently replacing evidence from the first execution.
         const previous = legacy.source.slice(0, 16000).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '?')
           .split(/\r\n|\r|\n/).map(line => '-- | ' + line).join('\n');
-        retry.source = '-- Arena Env: legacy table iteration failed; retried in Luau with altered introspection. Previous run is incomplete.\n' +
-          '-- Arena Env: previous legacy trace (inert, bounded):\n' + previous + '\n' + retry.source;
+        retry.source = '-- Astral: legacy table iteration failed; retried in Luau with altered introspection. Previous run is incomplete.\n' +
+          '-- Astral: previous legacy trace (inert, bounded):\n' + previous + '\n' + retry.source;
         return retry;
       } catch { /* Preserve the original partial trace if retry cannot finish. */ }
     }
@@ -863,7 +863,7 @@ function syntaxInspectionReport(source, attempts) {
     .filter(s => /^[\x20-\x7e]+$/.test(s) && !/^[A-Za-z0-9+/=]{40,}$/.test(s)))].slice(0, 40);
   const attemptLines = attempts.map(a => `--   ${a.how}: ${a.code}${a.message ? ` (${a.message})` : ''}`);
   return [
-    '-- Arena Env: PARTIAL inspection report -- NOT deobfuscated, NOT recovered source.',
+    '-- Astral: PARTIAL inspection report -- NOT deobfuscated, NOT recovered source.',
     '-- The input did not compile on either the Luau or the Lua 5.4 backend, and no',
     '-- statically unwrapped layer compiled either, so nothing was executed. This file',
     '-- records what the input is shaped like instead of failing with no output.',
@@ -874,7 +874,7 @@ function syntaxInspectionReport(source, attempts) {
     ...(strings.length ? ['-- plain strings found:', ...strings.map(s => `--   ${JSON.stringify(s)}`)] : []),
     '-- Next step: send the loader that produces this file (or run .auto on it), so the',
     '-- layer that actually decodes it can be observed inside the sandbox.',
-    'return { format = "arena-env-syntax-inspection", partial = true, executed = false }',
+    'return { format = "astral-syntax-inspection", partial = true, executed = false }',
     '',
   ].join('\n');
 }
@@ -888,7 +888,7 @@ async function syntaxRescue(source, options, startedAt, budget, firstError) {
     try {
       const result = await dumpPrimary(text, { ...opts, timeoutMs: Math.max(1000, remaining()) });
       if (result && typeof result.source === 'string' && result.source.trim()) {
-        result.source = `-- Arena Env: syntax rescue (${how}); the input as sent did not compile, `
+        result.source = `-- Astral: syntax rescue (${how}); the input as sent did not compile, `
           + 'so this trace is from the rescued form below. Partial trace, not original source.\n' + result.source;
         result.stats = result.stats || {};
         result.stats.diagnostics = { ...(result.stats.diagnostics || {}), syntaxRescue: { how, attempts } };
@@ -940,7 +940,7 @@ async function syntaxRescue(source, options, startedAt, budget, firstError) {
  * (then the shipped names). Only a run that actually captured source replaces the first
  * result, and the trace says the earlier attempt captured nothing.
  */
-async function dumpEnvironment(source, options = {}) {
+async function dumpEnvironmentInner(source, options = {}) {
   const startedAt = Date.now();
   const budget = Math.max(1, Math.min(Number(options.timeoutMs) || 45000, 120000));
   let result;
@@ -963,7 +963,7 @@ async function dumpEnvironment(source, options = {}) {
         try {
           const retry = await dumpPrimary(source, { ...options, runtime: alternate, timeoutMs: remainingMs });
           if (retry.source && retry.source.trim()) {
-            retry.source = `-- Arena Env: syntax rescue (empty trace on the first backend; `
+            retry.source = `-- Astral: syntax rescue (empty trace on the first backend; `
               + `observed on ${alternate} instead). Partial trace, not original source.\n` + retry.source;
             return retry;
           }
@@ -1000,7 +1000,7 @@ async function dumpEnvironment(source, options = {}) {
         const resultLines = result.source.split(/\r?\n/).length;
         if (retryDiag.status === 'completed' || retryLines > resultLines) {
           retryDiag.legacyRuntimeErrorRetry = true;
-          retry.source = '-- Arena Env: the legacy run was cut by a runtime error; '
+          retry.source = '-- Astral: the legacy run was cut by a runtime error; '
             + 'it was repeated automatically on the Luau backend with auto-repair.\n'
             + retry.source;
           return retry;
@@ -1018,7 +1018,7 @@ async function dumpEnvironment(source, options = {}) {
     if (!capturedDynamicSource(retry.source)) return result;
     retry.stats.diagnostics.executorRescue = true;
     retry.stats.diagnostics.priorStatus = result.stats && result.stats.diagnostics ? result.stats.diagnostics.status || null : null;
-    retry.source = '-- Arena Env: the first run returned before it captured any dynamic source; '
+    retry.source = '-- Astral: the first run returned before it captured any dynamic source; '
       + 'it was repeated automatically with a client identity the file accepts (see executorAttempts).\n'
       + retry.source;
     return retry;
@@ -1026,6 +1026,16 @@ async function dumpEnvironment(source, options = {}) {
     // A rescue that cannot finish leaves the first observation in place.
     return result;
   }
+}
+
+const DUMP_HEADER = '-- This File Dumped By Astral discord.gg/astrl';
+async function dumpEnvironment(source, options = {}) {
+  const result = await dumpEnvironmentInner(source, options);
+  if (result && typeof result.source === 'string' && result.source.trim()
+      && !result.source.startsWith(DUMP_HEADER)) {
+    result.source = DUMP_HEADER + '\n' + result.source.replace(/^\n+/, '');
+  }
+  return result;
 }
 
 module.exports = { COMPAT_SCRIPT, DUMPER_CANDIDATES, DUMPER_SCRIPT, dumpEnvironment, dumpEnvironmentInProcess, parseStats, resolveFirstExisting, preprocessSource, staticUnwrapCandidates, syntaxInspectionReport };

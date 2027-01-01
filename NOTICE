@@ -2,15 +2,15 @@ Astral Logger — Attribution and Provenance
 ==========================================
 
 Repository: https://github.com/z-7z/Astral-Logger
-Maintained by Astral / Arena Deobfuscations (z-7z), 2026.
+Maintained by Astral (z-7z), 2026.
 Removing or altering any notice or credit below is prohibited; see LICENSE.
 
 Astral Logger (Env/, Core/src/, Core/test/)
   The environment logger, simulated Roblox/executor runtime, bounded
-  sandboxed runner, and tests, copied from the Astral / Arena
+  sandboxed runner, and tests, copied from the Astral
   Deobfuscations project (z-7z/Deobfuscations, arena branch) at the
   repository owner's direction.
-  Copyright (c) 2026 Astral / Arena Deobfuscations (z-7z).
+  Copyright (c) 2026 Astral (z-7z).
   Community: https://discord.gg/astrl
 
 Runtime dependencies (installed via npm, not vendored here)

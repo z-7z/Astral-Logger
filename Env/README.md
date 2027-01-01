@@ -1,6 +1,6 @@
-# Arena Env — environment logger
+# Astral — environment logger
 
-Arena Env runs input in a simulated environment and emits a partial behavioral trace as Luau. **It is not a decompiler and does not recover the original source.** Mock Roblox objects and scheduler behavior are not Roblox, and no Roblox Studio test is claimed.
+Astral runs input in a simulated environment and emits a partial behavioral trace as Luau. **It is not a decompiler and does not recover the original source.** Mock Roblox objects and scheduler behavior are not Roblox, and no Roblox Studio test is claimed.
 
 The Luau recorder distinguishes source passed directly to `loadstring` from
 simulated remote `HttpGet`/`HttpGetAsync` responses passed to it. The latter
@@ -36,7 +36,7 @@ runs a verified StyLua formatting pass. This also removes diagnostic,
 observation and callback-source comments: warnings remain in the Discord
 message, but that removed evidence is unavailable in the file. String literals
 are not comments and are retained. Whole comment-only lines are removed without
-leaving empty gaps. A previously emitted Arena Env Luau trace
+leaving empty gaps. A previously emitted Astral Luau trace
 is formatted directly without executing it; otherwise the input is run in the
 simulator. If cleaning fails or no code remains, no file is attached.
 For traces up to 512 KiB, the cleaner also uses scope-aware descriptive names
@@ -144,9 +144,9 @@ not proof of compatibility with Delta or any specific executor version.
 
 ### Discord identity picker
 
-An ordinary `.dump` prompts for an Arena Env simulated identity before running. The
+An ordinary `.dump` prompts for an Astral simulated identity before running. The
 picker keeps the original input and options for up to ten minutes and is restricted
-to the requesting user and selection message. Arena Env selects identity `off`;
+to the requesting user and selection message. Astral selects identity `off`;
 Delta, Solara, Xeno, and Hydrogen select simulated identities; Delta also has
 additional documented stubs, while Automatic tries existing identity candidates. This picker uses Luau. For non-interactive use,
 provide `--executor Name` (or `--executor off`); `--legacy` keeps its existing
@@ -183,7 +183,7 @@ layer that read the file. `.dump --executor Name` / `.snv --executor Name` do th
   `Drawing`, `cache`, `WebSocket`.
 - Answers are simulated: a `hookfunction` call returns the original and records the ask,
   `getscriptbytecode` returns `nil` with a reason, `request` returns
-  `{Success = false, StatusMessage = "Arena Env: no network"}` after recording the URL.
+  `{Success = false, StatusMessage = "Astral: no network"}` after recording the URL.
   Base64 is real arithmetic, so an encoded layer that decodes here reaches `loadstring`
   and is captured.
 - The version is `1.0.0` unless one is supplied; it is synthetic, not a claim about the
@@ -192,7 +192,7 @@ layer that read the file. `.dump --executor Name` / `.snv --executor Name` do th
   The trace's first line and `trace.executor` say the profile is simulated, so the
   artifact can never be read as output from that client.
 - The name is used exactly as typed, and it must be a plausible product name (letters,
-  digits, spaces, dot, dash, underscore; 24 characters). `Arena Env` is refused, because
+  digits, spaces, dot, dash, underscore; 24 characters). `Astral` is refused, because
   that is the simulator itself.
 - The legacy Lua 5.4 environment does not implement this surface, so `--executor` selects
   the Luau backend.
@@ -277,7 +277,7 @@ invented; nothing is guessed.
 `EncodingService` is modelled: `Base64Encode` and `Base64Decode` compute real
 Base64. `CompressBuffer`, `DecompressBuffer`, `GetDecompressedBufferSize`,
 `ComputeStringHash` and `ComputeBufferHash` raise
-`Arena Env: EncodingService:<method> is not simulated; this environment has no
+`Astral: EncodingService:<method> is not simulated; this environment has no
 Zstd or Roblox hash` — this VM has neither, and a proxy return would be a made-up
 answer.
 
@@ -411,9 +411,9 @@ function, the Luau backend runs one extra isolated process that calls it **with 
 arguments** and reports what happened in a labelled synthetic comment:
 
 ```
---[=[ Arena Env: synthetic entry call of the function this file returned; fresh isolated process; no arguments; not an observed event
+--[=[ Astral: synthetic entry call of the function this file returned; fresh isolated process; no arguments; not an observed event
 print("entry ran")
--- Arena Env: synthetic entry returned 7
+-- Astral: synthetic entry returned 7
 ]=]
 ```
 

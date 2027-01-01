@@ -32,7 +32,7 @@ function normalizeExecutor(name, version) {
   if (!/^[A-Za-z0-9][A-Za-z0-9 ._-]*$/.test(text)) {
     throw invalid('An executor name may contain letters, digits, spaces, dot, dash and underscore.');
   }
-  if (/^arena env$/i.test(text)) throw invalid('Arena Env is the simulator itself; ask for the client the file expects.');
+  if (/^arena env$/i.test(text)) throw invalid('Astral is the simulator itself; ask for the client the file expects.');
   let answer = DEFAULT_VERSION;
   if (version != null && String(version).trim()) {
     answer = String(version).trim();

@@ -96,7 +96,7 @@ function nextRepair(diagnostics, source, state) {
   if (!message) return null;
   // Environment refusals (limits, sandbox) are not script errors and
   // must never be "repaired" past.
-  if (/^Arena Env:/.test(message)) return null;
+  if (/^Astral:/.test(message)) return null;
   if (/simulated loop budget|output limit|print flood/.test(message)) return null;
 
   const lines = String(source || '').split(/\r?\n/);
@@ -210,7 +210,7 @@ function repairedSource(source, state) {
   const skip = new Set(state.skipLines);
   return String(source).split(/\r?\n/)
     .map((line, index) => skip.has(index + 1)
-      ? `-- Arena Env auto-repair: skipped erroring line ${index + 1}`
+      ? `-- Astral auto-repair: skipped erroring line ${index + 1}`
       : line)
     .join('\n');
 }

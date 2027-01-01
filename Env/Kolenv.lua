@@ -456,7 +456,7 @@ local function staticCallbackComment(func)
     if not text then return nil end
     local equals = "="
     while text:find("]" .. equals .. "]", 1, true) do equals = equals .. "=" end
-    return "--[" .. equals .. "[ Arena Env: exact static callback source; upvalues may be unresolved; not executed\n" .. text .. "\n]" .. equals .. "]"
+    return "--[" .. equals .. "[ Astral: exact static callback source; upvalues may be unresolved; not executed\n" .. text .. "\n]" .. equals .. "]"
 end
 local function emitComment(data)
     -- Error messages are untrusted and can contain newlines or control bytes.
@@ -469,7 +469,7 @@ local function addEmptyLine()
 end
 local function getFullOutput()
     if #dumperState.output == 0 then return "" end
-    return "-- Arena Env: simulated environment; partial behavioral trace, not original source.\n" .. table.concat(dumperState.output, "\n")
+    return "-- Astral: simulated environment; partial behavioral trace, not original source.\n" .. table.concat(dumperState.output, "\n")
 end
 local function saveToFile(filePath)
     local fileHandle = ioLibrary.open(filePath or configuration.OUTPUT_FILE, "w")
@@ -1107,9 +1107,9 @@ createProxyMethod = function(methodName, parentProxy)
         if callbackFunc then
             if configuration.TRACE_CALLBACKS then
                 callbackLines = executeFunction(callbackFunc, dummyArgs)
-                table.insert(callbackLines, 1, "-- Arena Env: callback explored with synthetic arguments")
+                table.insert(callbackLines, 1, "-- Astral: callback explored with synthetic arguments")
             else
-                callbackLines = {"-- Arena Env: callback not executed; body not captured"}
+                callbackLines = {"-- Astral: callback not executed; body not captured"}
                 local captured = staticCallbackComment(callbackFunc)
                 if captured then callbackLines[#callbackLines + 1] = captured end
             end
@@ -1564,9 +1564,9 @@ createProxyObject = function(objName, isGlobal, parentProxy)
         emitOutput(string.format("local %s = %s:Connect(function(%s)", varName, signalPath, table.concat(args, ", ")))
         dumperState.indent = dumperState.indent + 1
         if configuration.TRACE_CALLBACKS then
-            emitComment("Arena Env: callback explored with synthetic arguments; this event was not observed firing")
+            emitComment("Astral: callback explored with synthetic arguments; this event was not observed firing")
         else
-            emitComment("Arena Env: callback not executed; body not captured")
+            emitComment("Astral: callback not executed; body not captured")
             local captured = staticCallbackComment(func)
             if captured then emitOutput(captured) end
         end
@@ -1620,12 +1620,12 @@ createProxyObject = function(objName, isGlobal, parentProxy)
         emitOutput(string.format("local %s = %s:Once(function(...)", varName, signalPath))
         dumperState.indent = dumperState.indent + 1
         if configuration.TRACE_CALLBACKS then
-            emitComment("Arena Env: callback explored with synthetic arguments; this event was not observed firing")
+            emitComment("Astral: callback explored with synthetic arguments; this event was not observed firing")
             if typeFunction(func) == "function" then
                 xpcallFunction( function() func() end, function(err) emitComment("synthetic callback error: " .. toStringFunction(err)) end )
             end
         else
-            emitComment("Arena Env: callback not executed; body not captured")
+            emitComment("Astral: callback not executed; body not captured")
             local captured = staticCallbackComment(func)
             if captured then emitOutput(captured) end
         end
@@ -1642,12 +1642,12 @@ createProxyObject = function(objName, isGlobal, parentProxy)
         emitOutput(string.format("local %s = %s:ConnectParallel(function(...)", varName, signalPath))
         dumperState.indent = dumperState.indent + 1
         if configuration.TRACE_CALLBACKS then
-            emitComment("Arena Env: callback explored with synthetic arguments; this event was not observed firing")
+            emitComment("Astral: callback explored with synthetic arguments; this event was not observed firing")
             if typeFunction(func) == "function" then
                 xpcallFunction( function() func() end, function(err) emitComment("synthetic callback error: " .. toStringFunction(err)) end )
             end
         else
-            emitComment("Arena Env: callback not executed; body not captured")
+            emitComment("Astral: callback not executed; body not captured")
             local captured = staticCallbackComment(func)
             if captured then emitOutput(captured) end
         end
@@ -4371,8 +4371,8 @@ local exploitFuncs = {
     end,
     setclipboard = function(data) emitOutput(string.format("setclipboard(%s)", serializeValue(data))) end,
     getclipboard = function() return '"' end,
-    identifyexecutor = function() return "Arena Env", "1.0" end,
-    getexecutorname = function() return "Arena Env" end,
+    identifyexecutor = function() return "Astral", "1.0" end,
+    getexecutorname = function() return "Astral" end,
     gethui = function()
         local hui = createProxyObject("HiddenUI", false)
         registerVariable(hui, "HiddenUI")
@@ -5558,7 +5558,7 @@ local function recordTopLevelResult(results)
     if results.n <= 1 then return end
     local values = {}
     for i = 2, results.n do values[#values + 1] = serializeValue(results[i]) end
-    emitComment("Arena Env: observed top-level return values")
+    emitComment("Astral: observed top-level return values")
     emitOutput("return " .. table.concat(values, ", "))
 end
 function proxyTable.dump_file(inputPath, outputPath)
@@ -5776,7 +5776,7 @@ function proxyTable.dump_file(inputPath, outputPath)
         for _, item in ipairsFunction(dumperState.dynamic_sources or {}) do
             local equals = "="
             while item.text:find("]" .. equals .. "]", 1, true) do equals = equals .. "=" end
-            emitOutput("--[" .. equals .. "[ Arena Env: source passed to loadstring; " .. (item.omitted and "omitted" or item.truncated and "truncated" or "captured") .. "; dynamic code may execute\n" .. item.text .. "\n]" .. equals .. "]")
+            emitOutput("--[" .. equals .. "[ Astral: source passed to loadstring; " .. (item.omitted and "omitted" or item.truncated and "truncated" or "captured") .. "; dynamic code may execute\n" .. item.text .. "\n]" .. equals .. "]")
         end
     end
     local saved = proxyTable.save(outputPath or configuration.OUTPUT_FILE)
@@ -5890,17 +5890,17 @@ if __arena_loop_instrumented == true then
     rawset(_G, "__step_budget", function()
         __step_budget_calls = (__step_budget_calls or 0) + 1
         if __step_budget_calls > 2000000 then
-            errorFunction("Arena Env: simulated loop budget exhausted; the target was stopped", 0)
+            errorFunction("Astral: simulated loop budget exhausted; the target was stopped", 0)
         end
         if __step_budget_calls % 1000 ~= 0 then return end
         if osLibrary.clock() - _loopStarted > _loopSeconds then
-            errorFunction("Arena Env: simulated loop time budget exhausted; the target was stopped", 0)
+            errorFunction("Astral: simulated loop time budget exhausted; the target was stopped", 0)
         end
         -- A loop that only emits text (the endless print/warn anti-debug guard)
         -- is stopped before it consumes the whole output budget, so the
         -- observations recorded before it survive.
         if dumperState.current_size > configuration.MAX_OUTPUT_SIZE * 0.35 then
-            errorFunction("Arena Env: simulated loop output budget exhausted; the target was stopped", 0)
+            errorFunction("Astral: simulated loop output budget exhausted; the target was stopped", 0)
         end
     end)
 end

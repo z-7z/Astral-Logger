@@ -212,7 +212,7 @@ function patchCapturedRunner(text, options = {}) {
     // resolves so the decrypted stage is captured whole by the recorder
     // spy (which already records chunk + blob arguments), and count how
     // many tamper checkpoints were passed on the way.
-    const header = '-- Arena Env Stage B patched runner: detachable checks '
+    const header = '-- Astral Stage B patched runner: detachable checks '
       + 'neutralised and counted in diagnostics; labelled capture, not source.\n'
       + 'local __arena_tamper_counter = 0\n';
     src = header + src;
@@ -770,8 +770,8 @@ if jit and jit.off then jit.off() end
 local __instructions = 0
 local function __budgetHook()
   __instructions = __instructions + 100000
-  if __instructions > ${loopBudget} then error("Arena Env: LuaJIT instruction budget exhausted", 0) end
-  if collectgarbage("count") > 262144 then error("Arena Env: LuaJIT memory budget exhausted", 0) end
+  if __instructions > ${loopBudget} then error("Astral: LuaJIT instruction budget exhausted", 0) end
+  if collectgarbage("count") > 262144 then error("Astral: LuaJIT memory budget exhausted", 0) end
 end
 __debug.sethook(__budgetHook, "", 100000)
 -- A fresh coroutine starts with no hook, so wrap creation to install
@@ -799,7 +799,7 @@ __env.coroutine = __coroutine
 local __realRep = string.rep
 string.rep = function(str, n, sep)
   local total = (#tostring(str) + #(sep or "")) * math.max(0, n or 0)
-  if total > 16777216 then error("Arena Env: string.rep size budget exhausted", 0) end
+  if total > 16777216 then error("Astral: string.rep size budget exhausted", 0) end
   return __realRep(str, n, sep)
 end
 
@@ -813,7 +813,7 @@ end
 table.concat = function(t, sep, i, j)
   local total = 0
   for k = (i or 1), (j or #t) do total = total + #tostring(t[k]) + #(sep or "")
-    if total > 16777216 then error("Arena Env: table.concat size budget exhausted", 0) end end
+    if total > 16777216 then error("Astral: table.concat size budget exhausted", 0) end end
   local str = __realConcat(t, sep, i, j)
   __constant("table.concat", str)
   return str
@@ -981,7 +981,7 @@ function parseRecorderOutput(stdout) {
 
 function renderTrace({detection, parsed, isolated, binaryAvailable}) {
   const lines = [
-    `-- Arena Env LuaJIT Logger: ${detection.bytecode ? 'LuaJIT bytecode input (detected; not claimed decoded)' : 'LuaJIT source'}; signals: ${detection.signals.join(', ') || 'pack-capture stage'}`,
+    `-- Astral LuaJIT Logger: ${detection.bytecode ? 'LuaJIT bytecode input (detected; not claimed decoded)' : 'LuaJIT source'}; signals: ${detection.signals.join(', ') || 'pack-capture stage'}`,
     `-- Sandbox: ${binaryAvailable ? (isolated ? 'bubblewrap, no network' : 'stripped environment (bubblewrap unavailable on this host)') : 'LuaJIT binary unavailable on this host; nothing executed'}`,
     '-- Observed behavior in a simulated environment; labelled partial, not original source.',
   ];
@@ -1007,7 +1007,7 @@ function renderTrace({detection, parsed, isolated, binaryAvailable}) {
 async function runRecorderOnce(source, options = {}) {
   const sourceBuffer = Buffer.isBuffer(source) ? source : Buffer.from(String(source ?? ''), 'utf8');
   if (sourceBuffer.length > 4 * 1024 * 1024) {
-    throw Object.assign(new Error('Arena Env input must be at most 4 MiB.'), {code: 'DUMPER_INPUT_LIMIT'});
+    throw Object.assign(new Error('Astral input must be at most 4 MiB.'), {code: 'DUMPER_INPUT_LIMIT'});
   }
   const detection = options.detection || detectLuaJIT(sourceBuffer);
   // Termux mode has no bubblewrap to put a native LuaJIT binary inside,

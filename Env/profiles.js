@@ -7,7 +7,7 @@ const profiles = JSON.parse(fs.readFileSync(PROFILE_FILE, 'utf8')).profiles;
 
 function loadProfile(name = 'default') {
   if (typeof name !== 'string' || !Object.hasOwn(profiles, name)) {
-    throw Object.assign(new Error(`Unknown Arena Env profile: ${String(name)}`), {code: 'DUMPER_OPTION_INVALID'});
+    throw Object.assign(new Error(`Unknown Astral profile: ${String(name)}`), {code: 'DUMPER_OPTION_INVALID'});
   }
   const profile = profiles[name];
   // The virtual clock starts at real wall time: a fixed 2023 epoch made

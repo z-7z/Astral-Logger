@@ -136,7 +136,7 @@ function diagnoseRuntimeError(input = {}) {
   if (/simulated loop budget exhausted/.test(message)) {
     return { ...base, kind: 'budget', subject: subjectOf(message), cause: 'loop-budget', inferred: false, explanation: 'The simulated loop budget stopped the run; this is the environment bounding the run, not a script failure.' };
   }
-  if (/^Arena Env:/.test(message)) {
+  if (/^Astral:/.test(message)) {
     return { ...base, kind: 'environment', subject: subjectOf(message), cause: 'environment-limit', inferred: false, explanation: 'The environment itself refused the operation.' };
   }
 

@@ -43,7 +43,7 @@ function findLuau() {
   const search = [__dirname, process.cwd(), path.resolve(__dirname, '..', 'Core'), '/app'];
   try { return require.resolve('luau-web', { paths: search }); }
   catch (cause) {
-    throw Object.assign(new Error('Arena Env Luau runtime (luau-web) is not installed.'), { code: 'DUMPER_UNAVAILABLE', cause });
+    throw Object.assign(new Error('Astral Luau runtime (luau-web) is not installed.'), { code: 'DUMPER_UNAVAILABLE', cause });
   }
 }
 
@@ -354,7 +354,7 @@ function runWorker(source, runtimePath, timeout, scenario, onStage, liveRequest)
       detached: process.platform !== 'win32',
     });
     let finished = false;
-    const timer = setTimeout(() => done(Object.assign(new Error('Arena Env Luau worker timed out; no complete trace is available.'), {code: 'ETIMEDOUT'})), timeout);
+    const timer = setTimeout(() => done(Object.assign(new Error('Astral Luau worker timed out; no complete trace is available.'), {code: 'ETIMEDOUT'})), timeout);
     function done(error, value) {
       if (finished) return;
       finished = true;
@@ -389,7 +389,7 @@ function runWorker(source, runtimePath, timeout, scenario, onStage, liveRequest)
         }
         return;
       }
-      if (!message || message.ok !== true) return done(Object.assign(new Error('Arena Env Luau worker failed.'), {code: message?.code || 'DUMPER_LUAU_FAILED'}));
+      if (!message || message.ok !== true) return done(Object.assign(new Error('Astral Luau worker failed.'), {code: message?.code || 'DUMPER_LUAU_FAILED'}));
       done(null, message);
     });
     child.on('error', error => done(Object.assign(new Error('Luau worker could not start.'), {code: isolation ? 'DUMPER_SANDBOX_UNAVAILABLE' : 'DUMPER_LUAU_FAILED', cause: error})));
@@ -578,18 +578,18 @@ function dedupeDynamicCaptures(output) {
   const keptNormalized = [];
   let deduped = 0;
   const text = String(output).replace(
-    /--\[(=*)\[ Arena Env: source passed to loadstring[^\n]*\n([\s\S]*?)\n\]\1\]/g,
+    /--\[(=*)\[ (?:Astral|Arena)(?: Env)?: source passed to loadstring[^\n]*\n([\s\S]*?)\n\]\1\]/g,
     (block, _level, body) => {
       const exactKey = `exact:${crypto.createHash('sha256').update(body).digest('hex')}`;
       const normalized = body.split('\n').map(line => line.trim()).filter(Boolean).join('\n');
       const normalizedKey = `norm:${crypto.createHash('sha256').update(normalized).digest('hex')}`;
       if (seen.has(exactKey)) {
         deduped++;
-        return `-- Arena Env: identical dynamic source captured again (same as capture #${seen.get(exactKey)}); duplicate excerpt omitted by host`;
+        return `-- Astral: identical dynamic source captured again (same as capture #${seen.get(exactKey)}); duplicate excerpt omitted by host`;
       }
       if (seen.has(normalizedKey)) {
         deduped++;
-        return `-- Arena Env: dynamic source captured again, identical to capture #${seen.get(normalizedKey)} after whitespace normalization; duplicate excerpt omitted by host`;
+        return `-- Astral: dynamic source captured again, identical to capture #${seen.get(normalizedKey)} after whitespace normalization; duplicate excerpt omitted by host`;
       }
       // A nested loader often re-emits an inner layer that already
       // appeared verbatim inside an earlier, larger capture. When the
@@ -600,7 +600,7 @@ function dedupeDynamicCaptures(output) {
         const container = keptNormalized.find(kept => kept.text.includes(normalized));
         if (container) {
           deduped++;
-          return `-- Arena Env: dynamic source captured again, already contained verbatim in capture #${container.number}; duplicate excerpt omitted by host`;
+          return `-- Astral: dynamic source captured again, already contained verbatim in capture #${container.number}; duplicate excerpt omitted by host`;
         }
       }
       const number = keptNormalized.length + 1;
@@ -688,7 +688,7 @@ function foldRepeatedLines(output) {
     if (best) {
       for (let k = 0; k < best.period; k++) out.push(lines[i + k]);
       folded += (best.repeats - 1) * best.period;
-      out.push(`-- Arena Env: host folded ${best.repeats - 1} identical repeat(s) of the preceding ${best.period} trace line(s) here (observed ${best.repeats} times in total)`);
+      out.push(`-- Astral: host folded ${best.repeats - 1} identical repeat(s) of the preceding ${best.period} trace line(s) here (observed ${best.repeats} times in total)`);
       i += best.repeats * best.period;
       continue;
     }
@@ -740,7 +740,7 @@ function foldRepeatedLines(output) {
       foldedNumeric += (repeats - 1) * period;
       const lastBlock = lines.slice(i + (repeats - 1) * period, i + repeats * period)
         .map(entry => entry.trim()).join(' / ').slice(0, 200);
-      out.push(`-- Arena Env: host folded ${repeats - 1} further repeat(s) of the preceding ${period} trace line(s) here, differing only in numeric literals (observed ${repeats} times in total; last: ${lastBlock})`);
+      out.push(`-- Astral: host folded ${repeats - 1} further repeat(s) of the preceding ${period} trace line(s) here, differing only in numeric literals (observed ${repeats} times in total; last: ${lastBlock})`);
       i += repeats * period;
       continue;
     }
@@ -772,7 +772,7 @@ function foldRepeatedLines(output) {
         folded += run - shown;
         foldedNumeric += run - shown;
         const last = lines[i + run - 1].trim().slice(0, 160);
-        out.push(`-- Arena Env: anti-loop fold: ${run - shown} further print/warn line(s) here cycled through ${templates.size} message shape(s) (observed ${run} times in total; last: ${last})`);
+        out.push(`-- Astral: anti-loop fold: ${run - shown} further print/warn line(s) here cycled through ${templates.size} message shape(s) (observed ${run} times in total; last: ${last})`);
         i += run;
         continue;
       }
@@ -794,7 +794,7 @@ function foldRepeatedLines(output) {
         folded += run - 1;
         foldedNumeric += run - 1;
         const last = lines[i + run - 1].trim().slice(0, 160);
-        out.push(`-- Arena Env: host folded ${run - 1} further line(s) here differing only in numeric literals (observed ${run} times in total; last: ${last})`);
+        out.push(`-- Astral: host folded ${run - 1} further line(s) here differing only in numeric literals (observed ${run} times in total; last: ${last})`);
         i += run;
         continue;
       }
@@ -814,7 +814,7 @@ const CUTOFF_EXPLANATIONS = {
 
 async function dumpLuau(source, options = {}) {
   if (typeof source !== 'string' || Buffer.byteLength(source, 'utf8') > 4 * 1024 * 1024) {
-    throw Object.assign(new Error('Arena Env input must be text at most 4 MiB.'), {code: 'DUMPER_INPUT_LIMIT'});
+    throw Object.assign(new Error('Astral input must be text at most 4 MiB.'), {code: 'DUMPER_INPUT_LIMIT'});
   }
   const originalSource = source;
   // LuaJIT samples (bit/ffi/jit surface or LuaJIT bytecode) run under a
@@ -857,7 +857,7 @@ async function dumpLuau(source, options = {}) {
   const deadline = Date.now() + timeout;
   const selected = loadProfile(options.profile || 'default');
   const scheduler = options.scheduler || selected.scheduler;
-  if (!['immediate', 'deterministic'].includes(scheduler)) throw Object.assign(new Error('Unknown Arena Env scheduler.'), {code: 'DUMPER_OPTION_INVALID'});
+  if (!['immediate', 'deterministic'].includes(scheduler)) throw Object.assign(new Error('Unknown Astral scheduler.'), {code: 'DUMPER_OPTION_INVALID'});
   const profile = {...selected, scheduler};
   // Asking for an executor name is a separate axis from the world profile: it
   // decides what `identifyexecutor()` answers, not how many players exist.
@@ -951,7 +951,7 @@ async function dumpLuau(source, options = {}) {
   let output = baseline.output;
   let diagnostics;
   try { diagnostics = JSON.parse(baseline.diagnostics); }
-  catch { throw Object.assign(new Error('Arena Env could not encode diagnostics.'), {code: 'DUMPER_LUAU_FAILED'}); }
+  catch { throw Object.assign(new Error('Astral could not encode diagnostics.'), {code: 'DUMPER_LUAU_FAILED'}); }
   // Adaptive retry: only on a proven budget/window cutoff, only inside the
   // caller's remaining deadline, and the best-scoring run is kept, so a
   // retry can add evidence but never replace a better trace with a worse
@@ -1092,12 +1092,12 @@ async function dumpLuau(source, options = {}) {
       hostAttempts.push({kind: 'tamper-diagnostic', status: 'completed',
         psuLines: psuLines.length, kept: false});
       if (capped.length) {
-        tamperDiagnosticSection = '\n-- Arena Env tamper diagnostic (PSU rerun, synthetic; '
+        tamperDiagnosticSection = '\n-- Astral tamper diagnostic (PSU rerun, synthetic; '
           + 'reads the guard could see, not recovered source). Guard error: '
           + JSON.stringify(tamperError.slice(0, 200)) + ':\n'
           + capped.join('\n')
           + (capped.length < uniqueLines.length
-            ? `\n-- Arena Env tamper diagnostic truncated (${uniqueLines.length - capped.length} further PSU line(s) omitted)` : '');
+            ? `\n-- Astral tamper diagnostic truncated (${uniqueLines.length - capped.length} further PSU line(s) omitted)` : '');
       }
     } catch (error) {
       diagnostics.tamperDiagnostic = {status: error?.code === 'ETIMEDOUT' ? 'timeout' : 'failed',
@@ -1224,7 +1224,7 @@ async function dumpLuau(source, options = {}) {
   // Keep remote placeholders separate from real dynamic source passed to the
   // loader: HttpGet is simulated and cannot demonstrate a recovered layer.
   if (diagnostics.dynamicSourceCaptures > 0 || diagnostics.remoteLoadAttempts > 0) {
-    output = `-- Arena Env: ${diagnostics.dynamicSourceCaptures || 0} dynamic source capture(s); `
+    output = `-- Astral: ${diagnostics.dynamicSourceCaptures || 0} dynamic source capture(s); `
       + `${diagnostics.remoteLoadAttempts || 0} remote load attempt(s) not fetched; `
       + `${diagnostics.truncatedDynamicSources || 0} captured source excerpt(s) truncated.\n` + output;
   }
@@ -1285,7 +1285,7 @@ async function dumpLuau(source, options = {}) {
     }
     if (dedupedCaptures.deduped > 0) parts.push(`${dedupedCaptures.deduped} duplicate dynamic capture(s) referenced, not reprinted`);
     if (foldedLines.folded > 0) parts.push(`${foldedLines.folded} repeated trace line(s) folded with counts above`);
-    if (parts.length) output += `\n-- Arena Env host: ${parts.join('; ')}`;
+    if (parts.length) output += `\n-- Astral host: ${parts.join('; ')}`;
   }
   // The diagnostics carry the simulated identity as well, so a consumer that only
   // reads diagnostics still learns the environment impersonated a client.
@@ -1344,27 +1344,27 @@ async function dumpLuau(source, options = {}) {
     if (autoExplore) diagnostics.autoExplored = candidates.length;
     for (let i = 0; i < candidates.length; i++) {
       const remaining = deadline - Date.now();
-      if (remaining < 100) { diagnostics.explorationLimit = true; output += '\n-- Arena Env: exploration stopped at time budget'; break; }
+      if (remaining < 100) { diagnostics.explorationLimit = true; output += '\n-- Astral: exploration stopped at time budget'; break; }
       let trace, status = 'completed';
       try {
         const scenario = await runWorker(source, runtimePath, Math.min(remaining, 8000), {
           ...replayOptions, exploreIndex: candidates[i].index + 1,
           exploreFingerprint: candidates[i].fingerprint,
         }, options.onStage);
-        trace = scenario.scenario || '-- Arena Env: no synthetic trace available';
-        if (trace.includes('-- Arena Env: synthetic callback skipped: replay registration changed')) status = 'skipped';
-        else if (trace.includes('-- Arena Env: synthetic callback error:')) status = 'callback_error';
+        trace = scenario.scenario || '-- Astral: no synthetic trace available';
+        if (trace.includes('-- Astral: synthetic callback skipped: replay registration changed')) status = 'skipped';
+        else if (trace.includes('-- Astral: synthetic callback error:')) status = 'callback_error';
       } catch (error) {
         status = error.code === 'ETIMEDOUT' ? 'timeout' : 'failed';
         if (status === 'timeout') diagnostics.explorationLimit = true;
-        trace = status === 'timeout' ? '-- Arena Env: synthetic callback timed out' : '-- Arena Env: synthetic replay failed';
+        trace = status === 'timeout' ? '-- Astral: synthetic callback timed out' : '-- Astral: synthetic replay failed';
       }
       if (Buffer.byteLength(trace, 'utf8') > 65536) {
-        trace = Buffer.from(trace, 'utf8').subarray(0, 65536).toString('utf8') + '\n-- Arena Env: synthetic trace truncated';
+        trace = Buffer.from(trace, 'utf8').subarray(0, 65536).toString('utf8') + '\n-- Astral: synthetic trace truncated';
       }
       // Exploration is deliberately an inert comment, not part of the baseline
       // program. Untrusted text cannot escape its chosen long-comment delimiter.
-      const comment = luaLongString(` Arena Env: synthetic exploration ${i + 1}; fresh isolated process; synthetic arguments where known; not an observed event\n${trace}\n`);
+      const comment = luaLongString(` Astral: synthetic exploration ${i + 1}; fresh isolated process; synthetic arguments where known; not an observed event\n${trace}\n`);
       output += `\n--${comment}`;
       const signalMatch = /\.([A-Za-z_]\w*):(?:Connect|Once|ConnectParallel)\b/.exec(candidates[i].fingerprint)
         || /:(Get(?:Attribute|Property)ChangedSignal)\b/.exec(candidates[i].fingerprint);
@@ -1374,7 +1374,7 @@ async function dumpLuau(source, options = {}) {
     }
     if (!autoExplore && baseline.fingerprints.length > candidates.length) {
       diagnostics.explorationLimit = true;
-      output += '\n-- Arena Env: additional callback candidates omitted (limit 4)';
+      output += '\n-- Astral: additional callback candidates omitted (limit 4)';
     }
   }
   if (diagnostics.returnsFunction === true && options.entryCall !== false) {
@@ -1387,17 +1387,17 @@ async function dumpLuau(source, options = {}) {
           ...replayOptions, entryCall: true,
         }, options.onStage);
         trace = run.scenario || '';
-        if (trace.includes('-- Arena Env: synthetic entry error:')) status = 'error';
+        if (trace.includes('-- Astral: synthetic entry error:')) status = 'error';
       } catch (error) {
         status = error.code === 'ETIMEDOUT' ? 'timeout' : 'failed';
         trace = status === 'timeout'
-          ? '-- Arena Env: synthetic entry call timed out'
-          : '-- Arena Env: synthetic entry call failed';
+          ? '-- Astral: synthetic entry call timed out'
+          : '-- Astral: synthetic entry call failed';
       }
       if (Buffer.byteLength(trace, 'utf8') > 65536) {
-        trace = Buffer.from(trace, 'utf8').subarray(0, 65536).toString('utf8') + '\n-- Arena Env: synthetic entry trace truncated';
+        trace = Buffer.from(trace, 'utf8').subarray(0, 65536).toString('utf8') + '\n-- Astral: synthetic entry trace truncated';
       }
-      const comment = luaLongString(` Arena Env: synthetic entry call of the function this file returned; fresh isolated process; no arguments; not an observed event\n${trace}\n`);
+      const comment = luaLongString(` Astral: synthetic entry call of the function this file returned; fresh isolated process; no arguments; not an observed event\n${trace}\n`);
       output += `\n--${comment}`;
       diagnostics.entryCall = { status, synthetic: true };
       scenarios.push({ index: 0, kind: 'entry', status, synthetic: true, trace });
@@ -1492,17 +1492,17 @@ async function dumpLuau(source, options = {}) {
         }
       }
       if (pack.capturedRunner || pack.capturedBlob) {
-        output += `\n-- Arena Env pack capture: runner ${pack.runnerBytes} bytes, `
+        output += `\n-- Astral pack capture: runner ${pack.runnerBytes} bytes, `
           + `blob ${pack.blobBytes} bytes captured whole as labelled artifacts`;
         if (pack.constants && pack.constants.length) {
-          output += `\n-- Arena Env pack capture: ${pack.constants.length} assembled constant string(s) also captured at the boundary`;
+          output += `\n-- Astral pack capture: ${pack.constants.length} assembled constant string(s) also captured at the boundary`;
         }
       } else if (pack.constants && pack.constants.length) {
-        output += `\n-- Arena Env pack capture (${pack.shape || 'pack'}): no runner/blob materialised, `
+        output += `\n-- Astral pack capture (${pack.shape || 'pack'}): no runner/blob materialised, `
           + `but ${pack.constants.length} assembled constant string(s) and `
           + `${(pack.envGets || []).length} environment lookup(s) were captured at the boundary as labelled artifacts`;
       } else {
-        output += `\n-- Arena Env pack capture: no whole runner/blob materialised under the recorder `
+        output += `\n-- Astral pack capture: no whole runner/blob materialised under the recorder `
           + `(status ${pack.status || 'unknown'}; segmented, environment-bound or interpreter-limited pack); trace excerpt stands`;
       }
       if (pack.constants && pack.constants.length) {
@@ -1523,7 +1523,7 @@ async function dumpLuau(source, options = {}) {
       const stageCPrints = [...((pack.stageC && pack.stageC.prints) || []),
         ...((pack.stageC && pack.stageC.luauPrints) || [])];
       if (stageCPrints.length) {
-        output += `\n-- Arena Env pack capture Stage C observed print(s): `
+        output += `\n-- Astral pack capture Stage C observed print(s): `
           + stageCPrints.map(line => JSON.stringify(line)).join(', ');
       }
     } catch (error) {
@@ -1541,7 +1541,7 @@ async function dumpLuau(source, options = {}) {
   if (options.trace === true) {
     let trace;
     try { trace = JSON.parse(baseline.trace); }
-    catch { throw Object.assign(new Error('Arena Env could not encode the structured trace.'), {code: 'DUMPER_LUAU_FAILED'}); }
+    catch { throw Object.assign(new Error('Astral could not encode the structured trace.'), {code: 'DUMPER_LUAU_FAILED'}); }
     const coverage = {};
     for (const event of trace.events || []) coverage[event.type] = (coverage[event.type] || 0) + 1;
     // `partial` is a permanent statement about what this artifact is: an
