@@ -146,6 +146,11 @@ $('runBtn').addEventListener('click', function () {
   btn.disabled = true;
   btn.querySelector('span').textContent = 'Logging…';
   setStatus('Executing in the simulated environment…');
+  $('codeBox').innerHTML = '<div class="skel-run" aria-hidden="true">'
+    + '<div class="skel skel-line" style="width:72%"></div>'
+    + '<div class="skel skel-line" style="width:48%"></div>'
+    + '<div class="skel skel-line" style="width:64%"></div>'
+    + '<div class="skel skel-line" style="width:36%"></div></div>';
   var run = (window.AstralAndroid && window.AstralAndroid.run)
     ? androidCall('run', JSON.stringify(payload))
     : api('/api/run', {
@@ -231,6 +236,11 @@ function renderFiles(files) {
   });
 }
 function loadFiles(quiet) {
+  if (!quiet || !allFiles.length) {
+    $('filesList').innerHTML = '<div class="skel-files" aria-hidden="true">'
+      + '<div class="skel skel-line"></div><div class="skel skel-line"></div>'
+      + '<div class="skel skel-line"></div></div>';
+  }
   var done = function (r) { renderFiles(r && r.files); };
   if (window.AstralAndroid && window.AstralAndroid.listOutputs) {
     androidCall('listOutputs').then(done);
@@ -283,8 +293,8 @@ loadFiles(true);
 (function splash() {
   var el = $('splash');
   if (!el) return;
-  setTimeout(function () { el.classList.add('done'); }, 1100);
-  setTimeout(function () { el.remove(); }, 1700);
+  setTimeout(function () { el.classList.add('done'); }, 1250);
+  setTimeout(function () { el.remove(); }, 1850);
 })();
 
 /* ---- run history + stats (this device) ---- */

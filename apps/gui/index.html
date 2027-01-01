@@ -7,7 +7,15 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<div id="splash" role="status" aria-label="Loading"><div class="spinner"></div></div>
+<div id="splash" role="status" aria-label="Loading">
+ <div class="skel-wrap" aria-hidden="true">
+  <div class="skel-brand"><img class="skel-logo" src="icons/logo.svg" alt=""><div><div class="skel skel-title"></div><div class="skel skel-sub"></div></div><div class="spinner"></div></div>
+  <div class="skel-card"><div class="skel-rowflex"><div class="skel skel-num"></div><div class="skel-col"><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div></div></div></div>
+  <div class="skel-card"><div class="skel skel-seg"></div><div class="skel skel-area"></div><div class="skel skel-btn"></div></div>
+  <div class="skel-card"><div class="skel-rowflex"><div class="skel skel-chip"></div><div class="skel-col"><div class="skel skel-line mid"></div><div class="skel skel-line short"></div></div></div><div class="skel skel-code"></div></div>
+  <div class="skel skel-tabs"></div>
+ </div>
+</div>
 
 <div class="wrap">
 
@@ -98,7 +106,7 @@
   <div class="card">
    <div class="num">03</div>
    <h2><img class="ic" src="icons/updates.svg" alt="">Updates</h2>
-   <p id="updateText">You are on <b>v1.12.0</b> — run history, output search, stats, share and shortcuts.</p>
+   <p id="updateText">You are on <b>v1.13.0</b> — skeleton loading, run history, output search, stats, share and shortcuts.</p>
    <button class="primary" id="checkUpdate"><img class="ic" src="icons/refresh.svg" alt=""><span>Check for updates</span></button>
    <div class="status" id="updateStatus"></div>
   </div>
@@ -157,7 +165,7 @@
     <span class="lft"><img class="ic" src="icons/code.svg" alt=""><b>GitHub — z-7z/Astral-Logger</b></span>
     <span><img class="ic" src="icons/chevron.svg" alt=""></span></a>
    <div class="linkrow"><span class="lft"><img class="ic" src="icons/updates.svg" alt=""><b>Version</b></span>
-    <span>v1.12.0</span></div>
+    <span>v1.13.0</span></div>
   </div>
  </section>
 </div>
