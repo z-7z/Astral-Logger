@@ -23,9 +23,11 @@ Two ways to run it, same engine either way:
   reconstructed source, copy/save). No ASCII banner.
 - **CLI** — the terminal tool documented below.
 
-Downloads are built by GitHub Actions
-(`.github/workflows/build-apps.yml`) on every push to `main` and attached
-to releases on version tags:
+Downloads are built by GitHub Actions on every push to `main` and
+attached to releases on version tags. The workflow lives in
+`apps/ci/build-apps.yml` — copy it to `.github/workflows/build-apps.yml`
+to enable it (the automation that pushes this repo has no workflows
+permission, so it cannot place the file there itself):
 
 - `AstralLogger-GUI.exe` — Windows, double-click opens the GUI in your
   browser (local page on 127.0.0.1, nothing leaves the machine except a

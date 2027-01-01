@@ -1,0 +1,99 @@
+name: Build apps (Windows exe + Android apk)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "Env/**"
+      - "Core/**"
+      - "package.json"
+      - ".github/workflows/build-apps.yml"
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows GUI + CLI exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+      - name: Build GUI and CLI exe
+        run: node apps/windows/build.js --out dist
+      - name: Smoke test CLI exe
+        shell: pwsh
+        run: |
+          .\dist\AstralLogger-CLI.exe --code 'print("Hello")' --stdout
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Smoke test GUI exe in CLI mode
+        shell: pwsh
+        run: |
+          .\dist\AstralLogger-GUI.exe --cli --code 'print("Hello")' --stdout
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AstralLogger-Windows
+          path: |
+            dist/AstralLogger-GUI.exe
+            dist/AstralLogger-CLI.exe
+
+  android:
+    name: Android apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-34" "build-tools;34.0.0" >/dev/null
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+      - name: Fetch pinned Node for Android
+        run: bash apps/android/fetch-node.sh
+      - name: Build apk
+        run: bash apps/android/build-apk.sh dist/AstralLogger.apk
+      - name: Verify apk
+        run: |
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging dist/AstralLogger.apk | head -5
+          unzip -l dist/AstralLogger.apk | grep -E "libnode.so|payload.zip|classes.dex"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AstralLogger-Android
+          path: dist/AstralLogger.apk
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/AstralLogger-GUI.exe \
+            dist/AstralLogger-CLI.exe \
+            dist/AstralLogger.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Astral Logger $GITHUB_REF_NAME" \
+            --notes "Windows: AstralLogger-GUI.exe (custom GUI) or AstralLogger-CLI.exe (terminal). Android: AstralLogger.apk (arm64, debug-signed, install directly)."
