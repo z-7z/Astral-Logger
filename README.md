@@ -108,9 +108,9 @@ stdin are interchangeable inputs; the optional second argument (or
 `--output`) is where the reconstructed source is written.
 
 The interface adapts to your screen width: on a narrow Termux portrait
-display the banner scales down and every status/help line wraps to fit,
-instead of breaking mid-word. Rotate the phone or shrink the Termux font
-for the full-size banner.
+display a small clean ASTRAL LOGGER banner replaces the big artwork
+(which only shows on terminals 100+ columns wide) and every status/help
+line wraps to fit, instead of breaking mid-word.
 
 The banner and status lines go to stderr; stdout is only the reconstructed
 source, so piping works cleanly:
@@ -134,8 +134,9 @@ node Env/run.js script.lua > out.luau
   Node build with the permission model. Update Node
   (`pkg upgrade nodejs-lts`) and try again; the logger refuses rather than
   running a script without isolation.
-- **Weird characters instead of the banner** — the banner is plain ASCII;
-  if it still looks broken, your Termux font is the issue. `--no-banner`
+- **Weird characters instead of the banner** — on phone widths the banner
+  is small block letters; if they still look broken, your Termux font is
+  the issue. `--no-banner`
   or `--quiet` hides it. Colour is greyscale only and turns off with
   `NO_COLOR=1 node Env/run.js script.lua`.
 

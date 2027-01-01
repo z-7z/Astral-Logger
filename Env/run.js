@@ -16,8 +16,9 @@
 //     or a file. --url is fetched by the CLI itself under an SSRF
 //     guard (Env/url-input.js); the logger child still has no network;
 //   - the interface adapts to the terminal width (Termux portrait is
-//     narrow): banner, rules and every status/help line wrap or
-//     scale to fit instead of breaking mid-word.
+//     narrow): the full artwork shows only on a wide terminal, a
+//     small clean banner replaces it on phone widths, and rules and
+//     every status/help line wrap to fit instead of breaking.
 //
 // Isolation: on Linux the sample runs in the fail-closed bubblewrap
 // sandbox, exactly as before. In Termux (detected automatically, or
@@ -102,7 +103,7 @@ const BANNER_LINES = [
 // gentle diagonal falloff darkens the art toward the lower right. The
 // owner's artwork itself is untouched -- only ANSI shades are added,
 // and with colour off the exact original text is printed.
-const GLYPH_SHADE = { '@': 255, '%': 249, '#': 245, '*': 241, '+': 237, '=': 233, '-': 230, ':': 227, '.': 224 };
+const GLYPH_SHADE = { '@': 255, '%': 249, '#': 245, '*': 241, '+': 237, '=': 233, '-': 230, ':': 227, '.': 224, '█': 255, '▀': 249, '▄': 245 };
 function paintBannerLine(line, row) {
   let out = '';
   let current = null;
@@ -117,46 +118,55 @@ function paintBannerLine(line, row) {
   return out + '\x1b[0m';
 }
 
-// The owner's artwork is 100 columns wide. On a wide terminal it is
-// printed exactly as given. On a narrow one (Termux portrait, often
-// 40-50 columns) printing it raw wraps every line into noise, so the
-// art is downsampled as a picture: each output cell takes the densest
-// glyph of the source block it covers, keeping the fused-letter
-// shape readable at phone width. Rows scale with columns (terminal
-// cells are about twice as tall as wide).
-function scaledBannerLines(width) {
+// The owner's artwork is 100 columns wide, so it is printed exactly
+// as given only on a terminal that wide. Downscaling it to phone
+// width turned it into unreadable mush, so narrow terminals (Termux
+// portrait, often 40-50 columns) get a small clean banner instead:
+// ASTRAL / LOGGER in a 3x5 pixel font, half-block compressed to
+// three rows per word, 23 columns wide -- readable at any phone
+// width, never wrapped or distorted.
+const PIXEL_FONT = {
+  A: ['010', '101', '111', '101', '101'],
+  S: ['111', '100', '111', '001', '111'],
+  T: ['111', '010', '010', '010', '010'],
+  R: ['110', '101', '110', '101', '101'],
+  L: ['100', '100', '100', '100', '111'],
+  O: ['111', '101', '101', '101', '111'],
+  G: ['111', '100', '101', '101', '111'],
+  E: ['111', '100', '110', '100', '111'],
+};
+function compactWordLines(word) {
+  const rows = [];
+  for (let pair = 0; pair < 3; pair++) {
+    let line = '';
+    for (const ch of word) {
+      const glyph = PIXEL_FONT[ch];
+      for (let col = 0; col < 3; col++) {
+        const top = glyph[pair * 2] && glyph[pair * 2][col] === '1';
+        const bottom = glyph[pair * 2 + 1] && glyph[pair * 2 + 1][col] === '1';
+        line += top && bottom ? '█' : top ? '▀' : bottom ? '▄' : ' ';
+      }
+      line += ' ';
+    }
+    rows.push(line.replace(/\s+$/, ''));
+  }
+  return rows;
+}
+function bannerArtLines(width) {
   const sourceWidth = Math.max(...BANNER_LINES.map((line) => line.length));
   if (width >= sourceWidth) return BANNER_LINES.map((line) => line.replace(/\s+$/, ''));
-  const targetWidth = Math.max(24, width);
-  const targetRows = Math.max(5, Math.round(BANNER_LINES.length * (targetWidth / sourceWidth) * 1.3));
-  const density = (ch) => GLYPH_SHADE[ch] || 0;
-  const out = [];
-  for (let row = 0; row < targetRows; row++) {
-    const y0 = Math.floor((row * BANNER_LINES.length) / targetRows);
-    const y1 = Math.max(y0 + 1, Math.floor(((row + 1) * BANNER_LINES.length) / targetRows));
-    let line = '';
-    for (let col = 0; col < targetWidth; col++) {
-      const x0 = Math.floor((col * sourceWidth) / targetWidth);
-      const x1 = Math.max(x0 + 1, Math.floor(((col + 1) * sourceWidth) / targetWidth));
-      let best = ' ';
-      for (let y = y0; y < y1; y++) {
-        for (let x = x0; x < x1; x++) {
-          const ch = BANNER_LINES[y][x] || ' ';
-          if (density(ch) > density(best)) best = ch;
-        }
-      }
-      line += best;
-    }
-    out.push(line.replace(/\s+$/, ''));
-  }
-  return out;
+  const art = [...compactWordLines('ASTRAL'), '', ...compactWordLines('LOGGER')];
+  const artWidth = Math.max(...art.map((line) => line.length));
+  const pad = ' '.repeat(Math.max(0, Math.floor((width - artWidth) / 2)));
+  return art.map((line) => (line ? pad + line : line));
 }
 
 function banner(stream) {
   const color = useColor(stream);
   const width = termWidth(stream);
   const rule = '-'.repeat(Math.min(width, 97));
-  const art = scaledBannerLines(width);
+  const art = bannerArtLines(width);
+  const narrow = width < 64;
   const lines = [
     paint(color, '90', rule),
     ...art.map((line, i) => color ? paintBannerLine(line, i) : line),
@@ -165,9 +175,13 @@ function banner(stream) {
       .map((line, i) => i === 0
         ? line.replace('ASTRAL LOGGER', paint(color, '1;97', 'ASTRAL LOGGER'))
         : paint(color, '90', line)),
-    ...wrapText('Environment logger for Luau: runs a script inside a simulated Roblox/executor environment, records what it actually does, and reconstructs readable source from the observed behaviour.', width)
+    ...wrapText(narrow
+      ? 'Luau environment logger: simulated Roblox/executor run, readable source out.'
+      : 'Environment logger for Luau: runs a script inside a simulated Roblox/executor environment, records what it actually does, and reconstructs readable source from the observed behaviour.', width)
       .map((line) => paint(color, '37', line)),
-    ...wrapText('input: file | --url <https link> | --code "text" | stdin    output: stdout | file    isolation: bubblewrap (Linux) / Termux guard', width)
+    ...wrapText(narrow
+      ? 'input: file | --url | --code | stdin'
+      : 'input: file | --url <https link> | --code "text" | stdin    output: stdout | file    isolation: bubblewrap (Linux) / Termux guard', width)
       .map((line) => paint(color, '2;90', line)),
     '',
   ];
