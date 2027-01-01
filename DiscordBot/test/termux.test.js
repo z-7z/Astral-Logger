@@ -134,7 +134,7 @@ globalThis.fetch('http://127.0.0.1/')
 test('CLI --help and --version, banner on stderr only', () => {
   const help = runCli(['--help']);
   assert.equal(help.status, 0, help.stderr);
-  assert.match(help.stdout, /##### {3}###/); // ASTRL banner block letters
+  assert.match(help.stdout, /███████████████████████████/); // ASTRL gothic banner, letters fused
   assert.match(help.stdout, /--termux/);
   assert.match(help.stdout, /--code/);
   const version = runCli(['--version']);
