@@ -21,8 +21,31 @@
 //     streaming, not after download.
 
 const dns = require('node:dns');
+const fs = require('node:fs');
 const https = require('node:https');
 const net = require('node:net');
+const path = require('node:path');
+const tls = require('node:tls');
+
+// The Node build shipped inside the Android APK (Termux LTS) looks for
+// its CA roots under the Termux prefix, which does not exist inside
+// the app sandbox, so every https fetch died with
+// UNABLE_TO_GET_ISSUER_CERT_LOCALLY. Ship a Mozilla CA bundle
+// (Env/cacert.pem, from the ca-certificates package) and always offer
+// it alongside whatever roots the runtime already has. Verification
+// stays fully on; this only gives the verifier roots to check
+// against.
+let bundledCa; // undefined = not loaded yet, null = unavailable
+function caRoots() {
+  if (bundledCa === undefined) {
+    try {
+      bundledCa = fs.readFileSync(path.join(__dirname, 'cacert.pem'), 'utf8');
+      if (!bundledCa.includes('BEGIN CERTIFICATE')) bundledCa = null;
+    } catch { bundledCa = null; }
+  }
+  if (!bundledCa) return undefined; // runtime defaults only
+  return [...tls.rootCertificates, bundledCa];
+}
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
@@ -160,6 +183,7 @@ function requestOnce(url, addresses, deadline, requestImpl) {
         'accept-encoding': 'identity',
       },
       servername: net.isIP(url.hostname) ? undefined : url.hostname,
+      ca: caRoots(),
       lookup: (hostname, options, callback) => {
         if (options && options.all) callback(null, addresses);
         else callback(null, pinned.address, pinned.family);
@@ -240,6 +264,7 @@ module.exports = {
   parseUrl,
   displayUrl,
   isPublicAddress,
+  caRoots,
   UrlInputError,
   MAX_BYTES,
 };

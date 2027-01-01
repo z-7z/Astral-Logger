@@ -153,6 +153,11 @@ public class MainActivity extends Activity {
             builder.environment().put("LANG", "C.UTF-8");
             builder.environment().put("NO_COLOR", "1");
             builder.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
+            // Termux Node looks for CA roots under its prefix, absent
+            // in the app sandbox: point it at the bundled Mozilla
+            // roots so https link fetch can verify certificates.
+            builder.environment().put("NODE_EXTRA_CA_CERTS",
+                    new File(appDir, "Env/cacert.pem").getAbsolutePath());
             builder.redirectErrorStream(true);
             Process process = builder.start();
             String log;

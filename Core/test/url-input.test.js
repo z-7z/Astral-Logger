@@ -6,7 +6,7 @@ const path = require('node:path');
 const { Readable } = require('node:stream');
 const { EventEmitter } = require('node:events');
 
-const { fetchUrlSource, isPublicAddress, parseUrl } =
+const { fetchUrlSource, isPublicAddress, parseUrl, caRoots } =
   require(path.resolve(__dirname, '../../Env/url-input'));
 
 test('SSRF guard: only public addresses pass', () => {
@@ -93,4 +93,12 @@ test('fetch enforces the size cap while streaming', async () => {
       }),
     }),
     /over the 4 MiB/);
+});
+
+test('bundled CA roots ship for runtimes without a system store (APK)', () => {
+  const roots = caRoots();
+  assert.ok(Array.isArray(roots), 'caRoots returns an array');
+  const bundle = roots[roots.length - 1];
+  const certs = bundle.match(/BEGIN CERTIFICATE/g) || [];
+  assert.ok(certs.length >= 100, `bundle holds ${certs.length} roots`);
 });
