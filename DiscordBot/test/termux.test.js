@@ -134,7 +134,8 @@ globalThis.fetch('http://127.0.0.1/')
 test('CLI --help and --version, banner on stderr only', () => {
   const help = runCli(['--help']);
   assert.equal(help.status, 0, help.stderr);
-  assert.match(help.stdout, /███████████████████████████/); // ASTRL gothic banner, letters fused
+  assert.match(help.stdout, /@@@@@/); // owner's ASCII banner
+  assert.match(help.stdout, /--url/);
   assert.match(help.stdout, /--termux/);
   assert.match(help.stdout, /--code/);
   const version = runCli(['--version']);
@@ -148,7 +149,7 @@ test('CLI logs --code and stdin in simulated Termux, stdout is pure source', () 
   assert.match(code.stdout, /print\("Hello"\)/);
   assert.doesNotMatch(code.stdout, /ASTRAL LOGGER|\[\*\]/);
   assert.match(code.stderr, /WEAKER than the Linux bubblewrap sandbox/);
-  assert.match(code.stderr, /isolation: termux/);
+  assert.match(code.stderr, /isolation:\s+termux/);
 
   const stdin = runCli(['-'], { input: 'print("Hello stdin")\n' });
   assert.equal(stdin.status, 0, stdin.stderr);
@@ -169,8 +170,26 @@ test('CLI colour is greyscale-only and honours NO_COLOR / non-TTY', () => {
 test('CLI usage errors are clean and exit 2', () => {
   const unknown = runCli(['--nope']);
   assert.equal(unknown.status, 2);
-  assert.match(unknown.stderr, /usage error: unknown option --nope/);
+  assert.match(unknown.stderr, /USAGE ERROR -- unknown option --nope/);
   const missing = runCli(['/definitely/not/here.lua']);
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /input file not found/);
+});
+
+test('CLI adapts to a narrow Termux width without breaking lines', () => {
+  const help = runCli(['--help'], { env: { ...TERMUX_ENV, COLUMNS: '44' } });
+  assert.equal(help.status, 0, help.stderr);
+  for (const line of help.stdout.split('\n')) {
+    assert.ok(line.length <= 44, `line wider than screen (${line.length}): ${line}`);
+  }
+  assert.match(help.stdout, /--url <https link>/);
+});
+
+test('CLI --url refuses internal addresses before connecting', () => {
+  const refused = runCli(['--url', 'https://127.0.0.1/script.lua']);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /non-public address/);
+  const http = runCli(['--url', 'http://example.com/script.lua']);
+  assert.equal(http.status, 1);
+  assert.match(http.stderr, /only https/);
 });

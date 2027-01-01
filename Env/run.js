@@ -11,8 +11,13 @@
 //   - the banner and all status/error lines go to stderr, so stdout is
 //     always exactly the reconstructed source when no output file is
 //     given -- piping the CLI never mixes decoration into the result;
-//   - input is a file, --code "text", or stdin (`-`, or piped stdin
-//     with no input argument); output is stdout or a file.
+//   - input is a file, --url <https link>, --code "text", or stdin
+//     (`-`, or piped stdin with no input argument); output is stdout
+//     or a file. --url is fetched by the CLI itself under an SSRF
+//     guard (Env/url-input.js); the logger child still has no network;
+//   - the interface adapts to the terminal width (Termux portrait is
+//     narrow): banner, rules and every status/help line wrap or
+//     scale to fit instead of breaking mid-word.
 //
 // Isolation: on Linux the sample runs in the fail-closed bubblewrap
 // sandbox, exactly as before. In Termux (detected automatically, or
@@ -40,6 +45,38 @@ const useColor = (stream) => Boolean(stream && stream.isTTY)
 // Greyscale only: 97 bright white, 37 white, 90 grey, 2 dim, 1 bold.
 function paint(enabled, codes, text) {
   return enabled ? `\x1b[${codes}m${text}\x1b[0m` : text;
+}
+
+// --- Responsive width (Termux portrait first) ------------------------------
+
+// Terminal width for a stream: its own columns, else COLUMNS, else a
+// conservative 80. Clamped so a tiny or huge report cannot produce
+// unreadable one-word lines or kilometre rules.
+function termWidth(stream) {
+  const reported = (stream && stream.columns) || Number(process.env.COLUMNS);
+  if (!Number.isFinite(reported) || reported <= 0) return 80;
+  return Math.max(32, Math.min(120, Math.floor(reported)));
+}
+
+// Word-wrap plain text to `width`, hard-splitting only words longer
+// than a whole line (URLs, paths). Continuation lines get `indent`.
+function wrapText(text, width, indent = '') {
+  const limit = Math.max(16, width);
+  const out = [];
+  let line = '';
+  const push = () => { if (line) { out.push(line); line = ''; } };
+  for (let word of String(text).split(/\s+/).filter(Boolean)) {
+    while (word.length > limit - indent.length && line === '') {
+      const room = Math.max(8, limit - indent.length);
+      out.push(indent + word.slice(0, room));
+      word = word.slice(room);
+    }
+    if (!line) line = indent + word;
+    else if (line.length + 1 + word.length <= limit) line += ` ${word}`;
+    else { push(); line = indent + word; }
+  }
+  push();
+  return out.length ? out : [indent.trimEnd()];
 }
 
 const BANNER_LINES = [
@@ -80,22 +117,58 @@ function paintBannerLine(line, row) {
   return out + '\x1b[0m';
 }
 
+// The owner's artwork is 100 columns wide. On a wide terminal it is
+// printed exactly as given. On a narrow one (Termux portrait, often
+// 40-50 columns) printing it raw wraps every line into noise, so the
+// art is downsampled as a picture: each output cell takes the densest
+// glyph of the source block it covers, keeping the fused-letter
+// shape readable at phone width. Rows scale with columns (terminal
+// cells are about twice as tall as wide).
+function scaledBannerLines(width) {
+  const sourceWidth = Math.max(...BANNER_LINES.map((line) => line.length));
+  if (width >= sourceWidth) return BANNER_LINES.map((line) => line.replace(/\s+$/, ''));
+  const targetWidth = Math.max(24, width);
+  const targetRows = Math.max(5, Math.round(BANNER_LINES.length * (targetWidth / sourceWidth) * 1.3));
+  const density = (ch) => GLYPH_SHADE[ch] || 0;
+  const out = [];
+  for (let row = 0; row < targetRows; row++) {
+    const y0 = Math.floor((row * BANNER_LINES.length) / targetRows);
+    const y1 = Math.max(y0 + 1, Math.floor(((row + 1) * BANNER_LINES.length) / targetRows));
+    let line = '';
+    for (let col = 0; col < targetWidth; col++) {
+      const x0 = Math.floor((col * sourceWidth) / targetWidth);
+      const x1 = Math.max(x0 + 1, Math.floor(((col + 1) * sourceWidth) / targetWidth));
+      let best = ' ';
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const ch = BANNER_LINES[y][x] || ' ';
+          if (density(ch) > density(best)) best = ch;
+        }
+      }
+      line += best;
+    }
+    out.push(line.replace(/\s+$/, ''));
+  }
+  return out;
+}
+
 function banner(stream) {
   const color = useColor(stream);
-  const rule = '-'.repeat(97);
-  const title = paint(color, '1;97', 'ASTRAL LOGGER');
-  const meta = paint(color, '90', `v${VERSION}  |  #1 Free Logger LuaU  |  discord.gg/astrl`);
+  const width = termWidth(stream);
+  const rule = '-'.repeat(Math.min(width, 97));
+  const art = scaledBannerLines(width);
   const lines = [
     paint(color, '90', rule),
-    ...BANNER_LINES.map((line, i) => color
-      ? paintBannerLine(line.replace(/\s+$/, ''), i)
-      : line.replace(/\s+$/, '')),
+    ...art.map((line, i) => color ? paintBannerLine(line, i) : line),
     paint(color, '90', rule),
-    `${title}  ${meta}`,
-    paint(color, '37', 'Environment logger for Luau: runs a script inside a simulated'),
-    paint(color, '37', 'Roblox/executor environment, records what it actually does, and'),
-    paint(color, '37', 'reconstructs readable source from the observed behaviour.'),
-    paint(color, '2;90', 'input: file | --code "text" | stdin    output: stdout | file    isolation: bubblewrap (Linux) / Termux guard'),
+    ...wrapText(`ASTRAL LOGGER  v${VERSION}  |  #1 Free Logger LuaU  |  discord.gg/astrl`, width)
+      .map((line, i) => i === 0
+        ? line.replace('ASTRAL LOGGER', paint(color, '1;97', 'ASTRAL LOGGER'))
+        : paint(color, '90', line)),
+    ...wrapText('Environment logger for Luau: runs a script inside a simulated Roblox/executor environment, records what it actually does, and reconstructs readable source from the observed behaviour.', width)
+      .map((line) => paint(color, '37', line)),
+    ...wrapText('input: file | --url <https link> | --code "text" | stdin    output: stdout | file    isolation: bubblewrap (Linux) / Termux guard', width)
+      .map((line) => paint(color, '2;90', line)),
     '',
   ];
   return lines.join('\n') + '\n';
@@ -107,8 +180,8 @@ function helpText(stream) {
   const color = useColor(stream);
   const head = (text) => paint(color, '1;97', text);
   const dim = (text) => paint(color, '90', text);
-  return [
-    banner(stream).replace(/\n$/, ''),
+  const body = [
+    ...banner(stream).replace(/\n$/, '').split('\n'),
     head('ABOUT'),
     '  Astral Logger never trusts a script\'s own claims: it executes it',
     '  in a simulated Roblox/executor environment under isolation,',
@@ -119,6 +192,7 @@ function helpText(stream) {
     '',
     head('USAGE'),
     '  node Env/run.js <input.lua> [output.luau] [options]',
+    '  node Env/run.js --url <https link> [output.luau] [options]',
     '  node Env/run.js --code \'print("Hello")\' [options]',
     '  cat input.lua | node Env/run.js - [output.luau] [options]',
     '',
@@ -127,6 +201,10 @@ function helpText(stream) {
     '                         piped stdin is used when no input is given)',
     '  [output.luau]          write reconstructed source to this file',
     '                         (default: stdout; "-" also means stdout)',
+    '  --url <https link>     fetch the script from a public https link',
+    '                         and log it (https only; private/internal',
+    '                         addresses refused; 4 MiB / 15s limits;',
+    '                         redirects re-checked the same way)',
     '  --code <text>          log this Luau source text instead of a file',
     '  -o, --output <file>    same as the positional output file',
     '',
@@ -168,12 +246,26 @@ function helpText(stream) {
     '',
     head('EXAMPLES'),
     '  node Env/run.js script.lua out.luau',
+    '  node Env/run.js --url https://example.com/script.lua out.luau',
     '  node Env/run.js --code \'print("Hello")\'',
     '  cat script.lua | node Env/run.js - out.luau',
     '  node Env/run.js script.lua --executor Delta --explore',
     '  node Env/run.js script.lua out.luau --termux',
     '',
-  ].join('\n');
+  ];
+  const width = termWidth(stream);
+  if (width >= 76) return body.join('\n');
+  // Narrow terminal (Termux portrait): re-wrap every help line to the
+  // screen instead of letting the terminal break words mid-line. The
+  // banner block already scaled itself; keep it untouched.
+  const bannerLines = banner(stream).replace(/\n$/, '').split('\n').length;
+  const wrapped = body.slice(0, bannerLines);
+  for (const line of body.slice(bannerLines)) {
+    if (!line.trim()) { wrapped.push(''); continue; }
+    const indent = line.startsWith('  ') ? '  ' : '';
+    wrapped.push(...wrapText(line.trim(), width, indent));
+  }
+  return wrapped.join('\n');
 }
 
 // --- Argument parsing ------------------------------------------------------
@@ -182,6 +274,7 @@ class UsageError extends Error {}
 
 const VALUE_OPTIONS = new Map([
   ['--code', 'code'],
+  ['--url', 'url'],
   ['--executor', 'executor'],
   ['--profile', 'profile'],
   ['--scheduler', 'scheduler'],
@@ -271,32 +364,52 @@ async function main() {
   if (opts.version) { process.stdout.write(`astral-logger ${VERSION}\n`); return; }
 
   const errColor = useColor(process.stderr);
-  const status = (mark, text, codes = '90') => {
-    if (!opts.quiet) process.stderr.write(`${paint(errColor, codes, mark)} ${text}\n`);
+  const width = termWidth(process.stderr);
+  // Every status line wraps to the terminal width (Termux portrait):
+  // continuation lines align under the text, never mid-word breaks.
+  const writeWrapped = (prefix, text, paintText) => {
+    const indent = ' '.repeat(prefix.length + 1);
+    const lines = wrapText(text, width, indent);
+    lines[0] = `${prefix} ${lines[0].slice(indent.length)}`;
+    for (const line of lines) process.stderr.write(`${paintText ? paintText(line) : line}\n`);
   };
   const label = (text) => paint(errColor, '1;97', text);
   const value = (text) => paint(errColor, '37', text);
   const dim = (text) => paint(errColor, '2;90', text);
   const step = (n, title, detail) => {
     if (!opts.quiet) {
-      process.stderr.write(`${paint(errColor, '1;97', `[${n}/4]`)} ${label(title)}${detail ? ` ${dim('--')} ${value(detail)}` : ''}\n`);
+      writeWrapped(`[${n}/4]`, `${title}${detail ? ` -- ${detail}` : ''}`,
+        (line) => line.replace(`[${n}/4]`, paint(errColor, '1;97', `[${n}/4]`))
+          .replace(title, label(title)));
     }
   };
   const detailLine = (key, val) => {
-    if (!opts.quiet) process.stderr.write(`      ${paint(errColor, '90', key.padEnd(11))} ${value(val)}\n`);
+    if (opts.quiet) return;
+    if (width >= 64) {
+      const lines = wrapText(val, width, ' '.repeat(17));
+      process.stderr.write(`      ${paint(errColor, '90', key.padEnd(11))} ${value(lines[0].slice(17))}\n`);
+      for (const line of lines.slice(1)) process.stderr.write(`${value(line)}\n`);
+    } else {
+      // Narrow: key on its own short line, value wrapped beneath it.
+      process.stderr.write(`  ${paint(errColor, '90', key)}\n`);
+      for (const line of wrapText(val, width, '    ')) process.stderr.write(`${value(line)}\n`);
+    }
   };
   if (!opts.quiet && !opts.noBanner) process.stderr.write(banner(process.stderr));
 
   // Resolve input: --code, a file, "-" (stdin), or piped stdin.
-  if (opts.code !== undefined && opts.positional.length > 1) {
-    throw new UsageError('--code takes at most one positional argument (the output file)');
+  if (opts.code !== undefined && opts.url !== undefined) {
+    throw new UsageError('--code and --url cannot be combined; pick one input');
+  }
+  if ((opts.code !== undefined || opts.url !== undefined) && opts.positional.length > 1) {
+    throw new UsageError('--code/--url take at most one positional argument (the output file)');
   }
   if (opts.positional.length > 2) {
     throw new UsageError('too many arguments; expected <input.lua> [output.luau] -- see --help');
   }
   let inputPath = null;
   let outputPath = opts.output || null;
-  if (opts.code !== undefined) {
+  if (opts.code !== undefined || opts.url !== undefined) {
     if (opts.positional.length === 1 && !outputPath) outputPath = opts.positional[0];
     else if (opts.positional.length === 1 && outputPath) throw new UsageError('output given twice (positional and --output)');
   } else if (opts.positional.length >= 1) {
@@ -308,7 +421,7 @@ async function main() {
   } else if (!process.stdin.isTTY) {
     inputPath = '-';
   } else {
-    throw new UsageError('no input given; pass a file, --code "text", or pipe stdin -- see --help');
+    throw new UsageError('no input given; pass a file, --url <https link>, --code "text", or pipe stdin -- see --help');
   }
   if (outputPath === '-') outputPath = null;
 
@@ -339,6 +452,12 @@ async function main() {
   if (opts.code !== undefined) {
     source = opts.code;
     inputLabel = '--code text';
+  } else if (opts.url !== undefined) {
+    // Fetched by the CLI under the SSRF guard; the isolated logger
+    // child still runs with no network at all.
+    const fetched = await require('./url-input').fetchUrlSource(opts.url);
+    source = fetched.source;
+    inputLabel = fetched.display;
   } else if (inputPath === '-') {
     source = await readStdin();
     inputLabel = 'stdin';
@@ -361,7 +480,8 @@ async function main() {
   if (termux) {
     // The warning is printed even with --quiet: choosing this boundary
     // is a safety decision the operator should never miss.
-    const warn = (text) => process.stderr.write(`${paint(errColor, '1;97', '[!]')} ${paint(errColor, '37', text)}\n`);
+    const warn = (text) => writeWrapped('[!]', text,
+      (line) => line.replace('[!]', paint(errColor, '1;97', '[!]')));
     warn('Termux isolation: disposable child + Node permission model + network guard.');
     warn('This is WEAKER than the Linux bubblewrap sandbox (no kernel namespaces).');
     warn('Only log scripts you accept running on this device.');
@@ -397,9 +517,11 @@ async function main() {
   });
   if (scrub && typeof result.source === 'string') result.source = scrub(result.source);
   if (!result.source || !result.source.trim()) {
-    process.stderr.write(`${paint(errColor, '1;97', '[!]')} ${label('No observable behaviour')} ${value('-- the script recorded nothing in the simulated environment.')}\n`);
-    process.stderr.write(`    ${dim('It may be waiting on something the simulation does not provide,')}\n`);
-    process.stderr.write(`    ${dim('or it exited before doing anything observable. Try --explore.')}\n`);
+    writeWrapped('[!]', 'No observable behaviour -- the script recorded nothing in the simulated environment.',
+      (line) => line.replace('[!]', paint(errColor, '1;97', '[!]')));
+    for (const line of wrapText('It may be waiting on something the simulation does not provide, or it exited before doing anything observable. Try --explore.', width, '    ')) {
+      process.stderr.write(`${dim(line)}\n`);
+    }
     process.exitCode = 66;
     return;
   }
@@ -409,7 +531,7 @@ async function main() {
   if (outputPath) fs.writeFileSync(outputPath, result.source);
   else process.stdout.write(result.source.endsWith('\n') ? result.source : result.source + '\n');
   if (!opts.quiet) {
-    const rule = '-'.repeat(64);
+    const rule = '-'.repeat(Math.min(width, 64));
     process.stderr.write(`${paint(errColor, '90', rule)}\n`);
     step(4, 'Result', 'reconstructed source ready');
     detailLine('status:', 'ok -- behaviour recorded and source reconstructed');
@@ -423,10 +545,15 @@ async function main() {
 
 main().catch((error) => {
   const errColor = useColor(process.stderr);
+  const width = termWidth(process.stderr);
   const label = error instanceof UsageError ? 'usage error' : 'error';
-  process.stderr.write(`${paint(errColor, '1;97', '[!]')} ${paint(errColor, '1;97', label.toUpperCase())} ${paint(errColor, '37', `-- ${error.message}`)}\n`);
+  for (const line of wrapText(`[!] ${label.toUpperCase()} -- ${error.message}`, width, '    ')) {
+    process.stderr.write(`${paint(errColor, '37', line)}\n`);
+  }
   if (error instanceof UsageError) {
-    process.stderr.write(`${paint(errColor, '90', '    check the command, or run with --help for full usage and examples')}\n`);
+    for (const line of wrapText('check the command, or run with --help for full usage and examples', width, '    ')) {
+      process.stderr.write(`${paint(errColor, '90', line)}\n`);
+    }
     process.exitCode = 2;
   } else {
     process.exitCode = 1;

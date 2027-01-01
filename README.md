@@ -83,6 +83,9 @@ node Env/run.js script.lua
 # A file, reconstructed source written to out.luau
 node Env/run.js script.lua out.luau
 
+# A public https link (fetched safely, then logged the same way)
+node Env/run.js --url https://example.com/script.lua out.luau
+
 # Source text directly
 node Env/run.js --code 'print("Hello")'
 
@@ -96,6 +99,18 @@ node Env/run.js script.lua out.luau --executor Delta --explore
 # Legacy backend
 node Env/run.js script.lua out.luau --legacy
 ```
+
+`--url` accepts public `https://` links only: private/internal addresses
+are refused (SSRF guard, redirects re-checked the same way), the download
+is capped at 4 MiB and 15 seconds, and the fetched script still runs
+inside the same isolation with no network. A file, `--url`, `--code` and
+stdin are interchangeable inputs; the optional second argument (or
+`--output`) is where the reconstructed source is written.
+
+The interface adapts to your screen width: on a narrow Termux portrait
+display the banner scales down and every status/help line wraps to fit,
+instead of breaking mid-word. Rotate the phone or shrink the Termux font
+for the full-size banner.
 
 The banner and status lines go to stderr; stdout is only the reconstructed
 source, so piping works cleanly:
@@ -139,7 +154,8 @@ Examples:
 # Log a script and write the reconstructed source
 node Env/run.js script.lua out.luau
 
-# Source text and stdin work the same as on Termux
+# Links, source text and stdin work the same as on Termux
+node Env/run.js --url https://example.com/script.lua out.luau
 node Env/run.js --code 'print("Hello")'
 cat script.lua | node Env/run.js - out.luau
 
@@ -196,7 +212,8 @@ sample can never select its own isolation mode.
 
 - `Env/` — the logger itself: runtime, dumper, worker/child runners,
   executor profiles, API data, corpus samples, and the EnvLogger test script.
-  `Env/run.js` is the CLI; `Env/termux-isolation.js` and
+  `Env/run.js` is the CLI; `Env/url-input.js` is the guarded `--url`
+  fetch; `Env/termux-isolation.js` and
   `Env/termux-guard.js` are the Termux boundary.
 - `DiscordBot/src/` — the bounded runner (`dumper.js`), sandbox
   (`sandbox.js`), legacy child (`dumper-child.js`), and credential
