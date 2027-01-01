@@ -61,18 +61,41 @@ const BANNER_LINES = [
   "                             @@@@@:::::::-%@@@",
   "                                 @@@@@@@@@@",
 ];
-// Smooth greyscale fade, white at the top to grey at the bottom.
-const BANNER_SHADES = ["38;5;255", "38;5;254", "38;5;253", "38;5;252", "38;5;251", "38;5;250", "38;5;249", "38;5;248", "38;5;247", "38;5;246", "38;5;245", "38;5;244", "38;5;243", "38;5;242", "38;5;241", "38;5;240", "38;5;239"];
+// Per-character greyscale shading: denser glyphs are brighter, and a
+// gentle diagonal falloff darkens the art toward the lower right. The
+// owner's artwork itself is untouched -- only ANSI shades are added,
+// and with colour off the exact original text is printed.
+const GLYPH_SHADE = { '@': 255, '%': 249, '#': 245, '*': 241, '+': 237, '=': 233, '-': 230, ':': 227, '.': 224 };
+function paintBannerLine(line, row) {
+  let out = '';
+  let current = null;
+  for (let col = 0; col < line.length; col++) {
+    const ch = line[col];
+    if (ch === ' ') { out += ch; current = null; continue; }
+    const base = GLYPH_SHADE[ch] ?? 238;
+    const shade = Math.max(232, Math.min(255, base - Math.floor((col + row * 6) / 28)));
+    if (shade !== current) { out += `\x1b[38;5;${shade}m`; current = shade; }
+    out += ch;
+  }
+  return out + '\x1b[0m';
+}
 
 function banner(stream) {
   const color = useColor(stream);
   const rule = '-'.repeat(97);
+  const title = paint(color, '1;97', 'ASTRAL LOGGER');
+  const meta = paint(color, '90', `v${VERSION}  |  #1 Free Logger LuaU  |  discord.gg/astrl`);
   const lines = [
     paint(color, '90', rule),
-    ...BANNER_LINES.map((line, i) => paint(color, BANNER_SHADES[i], line.replace(/\s+$/, ''))),
+    ...BANNER_LINES.map((line, i) => color
+      ? paintBannerLine(line.replace(/\s+$/, ''), i)
+      : line.replace(/\s+$/, '')),
     paint(color, '90', rule),
-    `${paint(color, '1;97', 'ASTRAL LOGGER')} ${paint(color, '90', `v${VERSION}  |  #1 Free Logger LuaU  |  discord.gg/astrl`)}`,
-    paint(color, '2;90', 'simulated Roblox/executor environment -- observed behaviour, reconstructed source'),
+    `${title}  ${meta}`,
+    paint(color, '37', 'Environment logger for Luau: runs a script inside a simulated'),
+    paint(color, '37', 'Roblox/executor environment, records what it actually does, and'),
+    paint(color, '37', 'reconstructs readable source from the observed behaviour.'),
+    paint(color, '2;90', 'input: file | --code "text" | stdin    output: stdout | file    isolation: bubblewrap (Linux) / Termux guard'),
     '',
   ];
   return lines.join('\n') + '\n';
@@ -86,6 +109,14 @@ function helpText(stream) {
   const dim = (text) => paint(color, '90', text);
   return [
     banner(stream).replace(/\n$/, ''),
+    head('ABOUT'),
+    '  Astral Logger never trusts a script\'s own claims: it executes it',
+    '  in a simulated Roblox/executor environment under isolation,',
+    '  watches services, instances, events and calls, then rebuilds',
+    '  readable Luau source from that recorded behaviour. Anything the',
+    '  script never reaches is not invented -- the output is exactly',
+    '  what was observed, labelled as a simulation result.',
+    '',
     head('USAGE'),
     '  node Env/run.js <input.lua> [output.luau] [options]',
     '  node Env/run.js --code \'print("Hello")\' [options]',
@@ -127,6 +158,13 @@ function helpText(stream) {
     '      --no-banner        status lines without the banner',
     dim('  Colour is greyscale only, terminal-only, and honours NO_COLOR.'),
     dim('  Banner/status go to stderr; stdout is only the reconstructed source.'),
+    '',
+    head('READING THE OUTPUT'),
+    '  [*] / [n/4]   progress steps (input, environment, logging, result)',
+    '  [+]           finished; the RESULT box summarises size and time',
+    '  [!]           warning or error, with the reason and what to do',
+    dim('  stdout carries only reconstructed source, so piping stays clean;'),
+    dim('  every banner, step and warning line goes to stderr.'),
     '',
     head('EXAMPLES'),
     '  node Env/run.js script.lua out.luau',
@@ -236,6 +274,17 @@ async function main() {
   const status = (mark, text, codes = '90') => {
     if (!opts.quiet) process.stderr.write(`${paint(errColor, codes, mark)} ${text}\n`);
   };
+  const label = (text) => paint(errColor, '1;97', text);
+  const value = (text) => paint(errColor, '37', text);
+  const dim = (text) => paint(errColor, '2;90', text);
+  const step = (n, title, detail) => {
+    if (!opts.quiet) {
+      process.stderr.write(`${paint(errColor, '1;97', `[${n}/4]`)} ${label(title)}${detail ? ` ${dim('--')} ${value(detail)}` : ''}\n`);
+    }
+  };
+  const detailLine = (key, val) => {
+    if (!opts.quiet) process.stderr.write(`      ${paint(errColor, '90', key.padEnd(11))} ${value(val)}\n`);
+  };
   if (!opts.quiet && !opts.noBanner) process.stderr.write(banner(process.stderr));
 
   // Resolve input: --code, a file, "-" (stdin), or piped stdin.
@@ -307,7 +356,8 @@ async function main() {
     throw new Error('input exceeds the 4 MiB logger limit');
   }
 
-  status('[*]', `input: ${inputLabel} (${formatKb(Buffer.byteLength(source, 'utf8'))})`);
+  step(1, 'Input', `${inputLabel} (${formatKb(Buffer.byteLength(source, 'utf8'))}, ${source.split('\n').length} lines)`);
+  step(2, 'Environment', 'preparing the simulated Roblox/executor world');
   if (termux) {
     // The warning is printed even with --quiet: choosing this boundary
     // is a safety decision the operator should never miss.
@@ -315,11 +365,12 @@ async function main() {
     warn('Termux isolation: disposable child + Node permission model + network guard.');
     warn('This is WEAKER than the Linux bubblewrap sandbox (no kernel namespaces).');
     warn('Only log scripts you accept running on this device.');
-    status('[*]', 'isolation: termux (permission model, read-only engine dirs, no network)');
+    detailLine('isolation:', 'termux (permission model, read-only engine dirs, no network)');
   } else {
-    status('[*]', 'isolation: bubblewrap (fail-closed, no network)');
+    detailLine('isolation:', 'bubblewrap (fail-closed, no network)');
   }
-  status('[*]', `runtime: ${runtime || 'luau (default)'}${opts.executor ? `, executor: ${opts.executor}` : ''}`);
+  detailLine('runtime:', `${runtime || 'luau (default)'}${opts.executor ? `, executor identity: ${opts.executor}` : ''}${opts.exploreEvents || opts.exploreCallbacks ? ', event/callback exploration on' : ''}${timeoutMs ? `, timeout ${timeoutMs / 1000}s` : ''}`);
+  step(3, 'Logging', 'executing under isolation and recording behaviour');
 
   // The bot screens an upload before it gets here (`hostile-source.js`); this CLI
   // is the same logger without a Discord message around it, so it keeps the one
@@ -341,31 +392,41 @@ async function main() {
     timeoutMs,
     termux,
     onStage: (stage) => {
-      if (process.stderr.isTTY) status('[*]', `${stage.toLowerCase()}...`, '2;90');
+      if (process.stderr.isTTY && !opts.quiet) process.stderr.write(`      ${dim('...')} ${dim(stage.toLowerCase())}\n`);
     },
   });
   if (scrub && typeof result.source === 'string') result.source = scrub(result.source);
   if (!result.source || !result.source.trim()) {
-    process.stderr.write(`${paint(errColor, '1;97', '[!]')} no observable behaviour recorded in the simulated environment\n`);
+    process.stderr.write(`${paint(errColor, '1;97', '[!]')} ${label('No observable behaviour')} ${value('-- the script recorded nothing in the simulated environment.')}\n`);
+    process.stderr.write(`    ${dim('It may be waiting on something the simulation does not provide,')}\n`);
+    process.stderr.write(`    ${dim('or it exited before doing anything observable. Try --explore.')}\n`);
     process.exitCode = 66;
     return;
   }
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
-  if (outputPath) {
-    fs.writeFileSync(outputPath, result.source);
-    status('[+]', `wrote ${outputPath} (${formatKb(Buffer.byteLength(result.source, 'utf8'))}, simulated environment, ${elapsed}s)`, '1;97');
-  } else {
-    process.stdout.write(result.source.endsWith('\n') ? result.source : result.source + '\n');
-    status('[+]', `done (${formatKb(Buffer.byteLength(result.source, 'utf8'))}, simulated environment, ${elapsed}s)`, '1;97');
+  const outKb = formatKb(Buffer.byteLength(result.source, 'utf8'));
+  const outLines = result.source.split('\n').length;
+  if (outputPath) fs.writeFileSync(outputPath, result.source);
+  else process.stdout.write(result.source.endsWith('\n') ? result.source : result.source + '\n');
+  if (!opts.quiet) {
+    const rule = '-'.repeat(64);
+    process.stderr.write(`${paint(errColor, '90', rule)}\n`);
+    step(4, 'Result', 'reconstructed source ready');
+    detailLine('status:', 'ok -- behaviour recorded and source reconstructed');
+    detailLine('output:', outputPath ? `${outputPath} (written to file)` : 'stdout (pipe or redirect to save)');
+    detailLine('size:', `${outKb}, ${outLines} lines`);
+    detailLine('time:', `${elapsed}s`);
+    detailLine('note:', 'simulated environment -- only observed behaviour is included');
+    process.stderr.write(`${paint(errColor, '90', rule)}\n`);
   }
 }
 
 main().catch((error) => {
   const errColor = useColor(process.stderr);
   const label = error instanceof UsageError ? 'usage error' : 'error';
-  process.stderr.write(`${paint(errColor, '1;97', '[!]')} ${label}: ${error.message}\n`);
+  process.stderr.write(`${paint(errColor, '1;97', '[!]')} ${paint(errColor, '1;97', label.toUpperCase())} ${paint(errColor, '37', `-- ${error.message}`)}\n`);
   if (error instanceof UsageError) {
-    process.stderr.write(`${paint(errColor, '90', '    run with --help for usage')}\n`);
+    process.stderr.write(`${paint(errColor, '90', '    check the command, or run with --help for full usage and examples')}\n`);
     process.exitCode = 2;
   } else {
     process.exitCode = 1;
