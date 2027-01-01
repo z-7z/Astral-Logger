@@ -268,7 +268,20 @@ $('checkUpdate').addEventListener('click', function () {
     });
 });
 
-/* ---- boot ---- */
+/* ---- boot + loading screen ---- */
 moveTabThumb();
 loadFiles(true);
-if (window.AstralAndroid) $('verBadge').textContent = 'v1.9.0 · Android';
+(function splash() {
+  var el = $('splash'), fill = $('splashFill'), status = $('splashStatus');
+  if (!el) return;
+  var steps = [[38, 'Loading Luau environment…'], [68, 'Preparing sandbox…'],
+               [92, 'Loading your outputs…'], [100, 'Ready']];
+  steps.forEach(function (step, i) {
+    setTimeout(function () {
+      fill.style.width = step[0] + '%';
+      status.textContent = step[1];
+    }, 260 * (i + 1));
+  });
+  setTimeout(function () { el.classList.add('done'); }, 260 * steps.length + 320);
+  setTimeout(function () { el.remove(); }, 260 * steps.length + 900);
+})();

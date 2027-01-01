@@ -20,7 +20,8 @@ for the step-by-step install.
 Two ways to run it, same engine either way:
 
 - **GUI** — a pure black app interface (Inter typeface and Lucide icon images,
-  big dark rounded cards, huge thin numerals, white capsule) with
+  big dark rounded cards, huge thin numerals) with a professional loading
+  screen and the Astral app icon, plus
   Settings, Files, Logger, Updates and About Us tabs; Code / Link / File input, a browsable
   Outputs list, reconstructed source with line numbers, copy/save.
 - **CLI** — the terminal tool documented below.

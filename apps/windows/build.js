@@ -20,6 +20,44 @@ const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { buildPayloadZip } = require('../shared/pack-payload');
 
+// Embeds the Astral app icon + version info into the exe resources
+// (resedit, pure JS). The .ico is drawn at build time by
+// apps/shared/icon.py -- the same mark as the Android launcher icon.
+function applyIconAndVersion(exePath, workDir, version, mode) {
+  const { execFileSync: run } = require('node:child_process');
+  const icoPath = path.join(workDir, 'astral.ico');
+  if (!fs.existsSync(icoPath)) {
+    run('python3', [path.join(__dirname, '..', 'shared', 'icon.py'), '--ico', icoPath],
+      { stdio: 'inherit' });
+  }
+  const ResEdit = require('resedit');
+  const exe = ResEdit.NtExecutable.from(fs.readFileSync(exePath), { ignoreCert: true });
+  const res = ResEdit.NtExecutableResource.from(exe);
+  const iconFile = ResEdit.Data.IconFile.from(fs.readFileSync(icoPath));
+  const groupIds = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries)
+    .map((entry) => entry.id);
+  const groupId = groupIds.length ? groupIds[0] : 101;
+  ResEdit.Resource.IconGroupEntry.replaceIconsForResource(
+    res.entries, groupId, 1033, iconFile.icons.map((item) => item.data));
+  const viList = ResEdit.Resource.VersionInfo.fromEntries(res.entries);
+  if (viList.length) {
+    const vi = viList[0];
+    const [major, minor, patch] = version.split('.').map(Number);
+    vi.setFileVersion(major || 1, minor || 0, patch || 0, 0, 1033);
+    vi.setProductVersion(major || 1, minor || 0, patch || 0, 0, 1033);
+    vi.setStringValues({ lang: 1033, codepage: 1200 }, {
+      FileDescription: mode === 'gui' ? 'Astral Logger' : 'Astral Logger CLI',
+      ProductName: 'Astral Logger',
+      CompanyName: 'Zeox',
+      LegalCopyright: 'Astral Logger - discord.gg/astrl',
+      OriginalFilename: mode === 'gui' ? 'AstralLogger-GUI.exe' : 'AstralLogger-CLI.exe',
+    });
+    vi.outputToResourceEntries(res.entries);
+  }
+  res.outputResource(exe);
+  fs.writeFileSync(exePath, Buffer.from(exe.generate()));
+}
+
 const ROOT = path.resolve(__dirname, '..', '..');
 const NODE_VERSION = '22.14.0';
 const SENTINEL = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
@@ -121,6 +159,7 @@ async function buildOne({ mode, outDir, nodeExe, payloadPath, version, workDir }
   const outName = mode === 'gui' ? 'AstralLogger-GUI.exe' : 'AstralLogger-CLI.exe';
   const outPath = path.join(outDir, outName);
   fs.copyFileSync(nodeExe, outPath);
+  applyIconAndVersion(outPath, workDir, version, mode);
   execFileSync(process.execPath, [
     postjectBin(), outPath, 'NODE_SEA_BLOB', blobPath,
     '--sentinel-fuse', SENTINEL,

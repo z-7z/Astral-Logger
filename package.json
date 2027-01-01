@@ -21,8 +21,9 @@
     "build:android": "bash apps/android/fetch-node.sh && bash apps/android/build-apk.sh dist/AstralLogger.apk",
     "gui": "node apps/gui/server.js"
   },
-  "version": "1.9.0",
+  "version": "1.10.0",
   "devDependencies": {
-    "postject": "1.0.0-alpha.6"
+    "postject": "1.0.0-alpha.6",
+    "resedit": "^3.1.1"
   }
 }
