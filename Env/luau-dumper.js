@@ -117,7 +117,32 @@ function probeIsolation(binary) {
   return procMode;
 }
 
-function luauIsolation(runtimePath, env = process.env) {
+function luauIsolation(runtimePath, env = process.env, termux = false) {
+  // Termux mode is an explicit operator choice (the CLI detected Termux
+  // or was passed --termux); bubblewrap cannot exist there. The child
+  // runs under Node's permission model plus the network guard instead
+  // (Env/termux-isolation.js) -- weaker than bubblewrap, stated as such,
+  // and still fail-closed: no permission model, no run. A sample cannot
+  // select this; it is an option from the host caller only.
+  if (termux === true) {
+    const { termuxForkOptions } = require('./termux-isolation');
+    const readDirs = [__dirname];
+    try {
+      const realRuntime = fs.realpathSync(runtimePath);
+      const parts = realRuntime.split(path.sep);
+      const nmIndex = parts.lastIndexOf('node_modules');
+      if (nmIndex > 0) readDirs.push(parts.slice(0, nmIndex + 1).join(path.sep) || path.sep);
+    } catch { /* termuxForkOptions refuses an empty allowlist */ }
+    readDirs.push(
+      path.join(__dirname, '..', 'node_modules'),
+      path.join(__dirname, '..', '..', 'node_modules'),
+      '/app/node_modules',
+    );
+    return termuxForkOptions({
+      readDirs,
+      extraExecArgv: ['--max-old-space-size=192', '--wasm-max-mem-pages=4096'],
+    });
+  }
   const mode = String(env.ARENA_ENV_OS_SANDBOX || 'required').trim().toLowerCase();
   if (mode === 'off' || mode === '0' || mode === 'false') return null;
   const required = mode === 'required';
@@ -317,11 +342,14 @@ function runWorker(source, runtimePath, timeout, scenario, onStage, liveRequest)
     // V8's WASM page cap bounds luau-web's linear memory; a disposable process
     // isolates fatal OOM and is killed at the wall-clock deadline. These caps
     // are defense in depth, not an OS filesystem/network security sandbox.
-    const isolation = luauIsolation(runtimePath);
+    const termux = scenario?.termux === true;
+    const isolation = luauIsolation(runtimePath, process.env, termux);
     try { onStage?.('Starting sandbox'); } catch { /* progress cannot fail the dump */ }
     const child = fork(path.join(__dirname, 'luau-child.js'), [], {
       ...(isolation || {execArgv: ['--max-old-space-size=192', '--wasm-max-mem-pages=4096']}),
-      env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' },
+      env: termux
+        ? require('./termux-isolation').termuxChildEnv()
+        : { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' },
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
       detached: process.platform !== 'win32',
     });
@@ -797,7 +825,8 @@ async function dumpLuau(source, options = {}) {
     const detection = luajitLogger.detectLuaJIT(source);
     if (detection.isLuaJIT) {
       return scrubLoggerResult(await luajitLogger.runLuaJITLogger(source, {
-        timeoutMs: options.timeoutMs, loopBudget: options.loopBudget, detection}));
+        timeoutMs: options.timeoutMs, loopBudget: options.loopBudget, detection,
+        termux: options.termux === true}));
     }
   }
   // Closure instrumentation first, on the untouched source, so recorded
@@ -877,7 +906,7 @@ async function dumpLuau(source, options = {}) {
     ? Math.max(60, Math.min(3600, options.drainWindow))
     : (chunkedBudget !== null ? 900 : undefined);
   const liveRequest = guardLiveRequest(options.liveRequest, options);
-  const runOptions = {profile, simulationIdentity, decodeSurface, executorApiSurface, liveRequests: liveRequest !== null, trace: options.trace === true, psuTrace: options.psuTrace === true, compat: options.compat === true, guardExports: true, instrumentation, loopBudget, loopGuardEnabled: options.loopGuard !== false, nameLogger:nameHookName !== null, nameHookName, closureHookName, drainWindow};
+  const runOptions = {profile, simulationIdentity, decodeSurface, executorApiSurface, liveRequests: liveRequest !== null, trace: options.trace === true, psuTrace: options.psuTrace === true, compat: options.compat === true, guardExports: true, instrumentation, loopBudget, loopGuardEnabled: options.loopGuard !== false, nameLogger:nameHookName !== null, nameHookName, closureHookName, drainWindow, termux: options.termux === true};
   // One run per candidate identity, stopping at the first that captured source. The file
   // is retried only when it mentions a client check at all, so an ordinary file pays
   // nothing for this. The run kept is the one with evidence, and every attempt is
@@ -1559,7 +1588,7 @@ async function runPackRecorderLuau(source, options = {}) {
   const run = await runWorker(instrumented.instrumented ? instrumented.source : source,
     runtimePath, timeout,
     {preludePath: path.join(__dirname, 'pack-recorder.luau'),
-     loopBudget: options.loopBudget || 10000000},
+     loopBudget: options.loopBudget || 10000000, termux: options.termux === true},
     null, null);
   let diagnostics = {};
   try { diagnostics = JSON.parse(run.diagnostics); } catch { /* keep empty */ }

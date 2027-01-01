@@ -11,6 +11,10 @@ fires, and which functions it calls. From that recorded behaviour it
 reconstructs readable Luau source, so an obfuscated or encrypted script can
 be understood without ever trusting it on a real account.
 
+It runs as a CLI on Linux and on Android through
+[Termux](https://termux.dev/) — see [Termux (Android)](#termux-android)
+for the step-by-step install.
+
 ## How it works
 
 - `Env/luau-runtime.luau` is the simulated environment: Roblox services,
@@ -24,10 +28,13 @@ be understood without ever trusting it on a real account.
   runtime errors, and reconstructs source from the trace
   (`Env/trace-reconstruct.js`) with semantic names instead of register noise.
 - `DiscordBot/src/dumper.js` is the bounded runner used by both the CLI and
-  the Astral Discord bot. Execution happens in a disposable child process
-  inside a fail-closed bubblewrap sandbox on Linux: no network, cleared
+  the Astral Discord bot. On Linux, execution happens in a disposable child
+  process inside a fail-closed bubblewrap sandbox: no network, cleared
   environment, private `/proc`, fresh `/tmp`, hard timeout. If isolation
   cannot start, the run is refused — there is no unsandboxed retry.
+- On Termux, where bubblewrap cannot exist, execution happens in a
+  disposable child process under Node's permission model plus a network
+  guard instead (see [Isolation and safety](#isolation-and-safety)).
 - Credentials that reach the trace are scrubbed from the output
   (`Env/credential-scrub.js`, `DiscordBot/src/credential-scrub.js`).
 - `Env/Kolenv.lua` / `Env/ArenaEnv.lua` are the legacy standalone Lua
@@ -40,10 +47,84 @@ complete original source.
 ## Requirements
 
 - Node.js >= 22
-- Linux with `bubblewrap` (`bwrap`) installed for the Luau sandbox path
+- Linux with `bubblewrap` (`bwrap`) installed for the Linux sandbox path,
+  **or** Termux on Android (no bubblewrap needed there)
 - npm dependencies: `luau-web`, `wasmoon` (see `package.json`)
 
-## Usage
+## Termux (Android)
+
+Copy-paste install, step by step:
+
+```sh
+pkg update
+pkg install nodejs-lts git
+git clone https://github.com/z-7z/Astral-Logger.git
+cd Astral-Logger
+npm install
+```
+
+Check it works:
+
+```sh
+node Env/run.js --help
+node Env/run.js --code 'print("Hello")'
+```
+
+Termux is detected automatically (`TERMUX_VERSION` / `PREFIX`), so no extra
+flag is needed. `--termux` forces Termux isolation on any host, and
+`--no-termux` forces the Linux bubblewrap sandbox.
+
+### Logging a script on Termux
+
+```sh
+# A file, reconstructed source to stdout
+node Env/run.js script.lua
+
+# A file, reconstructed source written to out.luau
+node Env/run.js script.lua out.luau
+
+# Source text directly
+node Env/run.js --code 'print("Hello")'
+
+# From stdin
+cat script.lua | node Env/run.js -
+cat script.lua | node Env/run.js - out.luau
+
+# Simulate a specific executor identity, explore callbacks/events
+node Env/run.js script.lua out.luau --executor Delta --explore
+
+# Legacy backend
+node Env/run.js script.lua out.luau --legacy
+```
+
+The banner and status lines go to stderr; stdout is only the reconstructed
+source, so piping works cleanly:
+
+```sh
+node Env/run.js script.lua > out.luau
+```
+
+### Termux troubleshooting
+
+- **`node: command not found`** — Node is not installed yet:
+  `pkg install nodejs-lts`, then reopen Termux.
+- **`Cannot find module 'luau-web'`** (or `wasmoon`) — dependencies are not
+  installed; run `npm install` inside the `Astral-Logger` folder.
+- **`input file not found`** — check the path; `ls` shows the current
+  folder. Scripts in shared storage need `termux-setup-storage` once, then
+  they live under `~/storage/shared/`.
+- **Slow or timed out on a big script** — a phone CPU is slower than a
+  server. Raise the limit: `node Env/run.js script.lua out.luau --timeout 120`.
+- **The run was refused with a sandbox error** — Termux isolation needs a
+  Node build with the permission model. Update Node
+  (`pkg upgrade nodejs-lts`) and try again; the logger refuses rather than
+  running a script without isolation.
+- **Weird characters instead of the banner** — the banner is plain ASCII;
+  if it still looks broken, your Termux font is the issue. `--no-banner`
+  or `--quiet` hides it. Colour is greyscale only and turns off with
+  `NO_COLOR=1 node Env/run.js script.lua`.
+
+## Usage (Linux)
 
 ```sh
 npm install
@@ -58,6 +139,10 @@ Examples:
 # Log a script and write the reconstructed source
 node Env/run.js script.lua out.luau
 
+# Source text and stdin work the same as on Termux
+node Env/run.js --code 'print("Hello")'
+cat script.lua | node Env/run.js - out.luau
+
 # Simulate a specific executor identity
 node Env/run.js script.lua out.luau --executor Delta
 
@@ -68,13 +153,56 @@ node Env/run.js script.lua out.luau --explore
 lua Env/compat.lua Env/Kolenv.lua script.lua out.luau
 ```
 
+Run `node Env/run.js --help` for the full option list, and
+`node Env/run.js --version` for the version.
+
+## Isolation and safety
+
+**Linux (default):** bubblewrap, fail-closed. The sample runs in a
+disposable child with no network, a cleared environment, a private `/proc`,
+a fresh `/tmp`, read-only engine directories, memory caps and a hard
+timeout that kills the whole process group. If bubblewrap is unavailable,
+the run is refused — there is no unsandboxed fallback.
+
+**Termux (`--termux`, auto-detected):** bubblewrap cannot run on Android,
+so the boundary is different, and it is **weaker than bubblewrap**:
+
+- a disposable child process in its own process group, killed as a group
+  at the timeout;
+- a cleared environment (`PATH`/`LANG` only — no host variables or tokens);
+- Node's permission model: filesystem reads only inside the engine
+  directories (`Env/`, `DiscordBot/src/` for the legacy child, and
+  `node_modules`); no writes, no child processes, no native addons, no
+  WASI, no inspector;
+- a preloaded network guard (`Env/termux-guard.js`): `net`, `dns`, `http`,
+  `https`, `http2`, `dgram`, `tls`, `fetch` and `WebSocket` throw instead
+  of connecting, and worker threads cannot drop the permission flags;
+- the same V8 heap / WASM memory caps as the Linux path;
+- LuaJIT samples are not executed natively in Termux mode (a native binary
+  cannot be confined by the permission model) — they return a labelled
+  partial saying nothing was executed.
+
+What Termux mode does **not** give you: kernel namespaces, a private
+`/proc`, or a separate user. The child runs as the same Termux app user.
+**Only log scripts you accept running on your own device.** The CLI prints
+this warning on every Termux run. If a script is truly untrusted, log it on
+Linux with bubblewrap instead.
+
+Outside Termux nothing is weakened: without `--termux` (and without a real
+Termux environment) the bubblewrap path is used exactly as before, and a
+sample can never select its own isolation mode.
+
 ## Layout
 
 - `Env/` — the logger itself: runtime, dumper, worker/child runners,
   executor profiles, API data, corpus samples, and the EnvLogger test script.
+  `Env/run.js` is the CLI; `Env/termux-isolation.js` and
+  `Env/termux-guard.js` are the Termux boundary.
 - `DiscordBot/src/` — the bounded runner (`dumper.js`), sandbox
-  (`sandbox.js`), and credential scrubbing shared with the Astral bot.
-- `DiscordBot/test/` — runner, sandbox, corpus, and credential-scrub tests.
+  (`sandbox.js`), legacy child (`dumper-child.js`), and credential
+  scrubbing shared with the Astral bot.
+- `DiscordBot/test/` — runner, sandbox, corpus, credential-scrub, and
+  Termux/CLI tests.
 
 ## Tests
 

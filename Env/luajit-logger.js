@@ -1010,7 +1010,11 @@ async function runRecorderOnce(source, options = {}) {
     throw Object.assign(new Error('Arena Env input must be at most 4 MiB.'), {code: 'DUMPER_INPUT_LIMIT'});
   }
   const detection = options.detection || detectLuaJIT(sourceBuffer);
-  const binary = options.binary || findLuaJIT(options.env || process.env);
+  // Termux mode has no bubblewrap to put a native LuaJIT binary inside,
+  // and the Node permission model cannot confine a native child. The
+  // honest result is the labelled "nothing executed" partial below --
+  // never an unsandboxed native run on the user's phone.
+  const binary = options.termux === true ? null : (options.binary || findLuaJIT(options.env || process.env));
   const timeout = Math.max(1000, Math.min(Number(options.timeoutMs) || 30000, 120000));
   if (!binary) {
     const parsed = {artifacts: [], events: ['luajit-binary-unavailable'], prints: [], constants: [], constantsSuppressed: 0,
